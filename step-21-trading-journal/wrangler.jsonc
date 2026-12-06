@@ -1,0 +1,54 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Step 19 deploys ONE environment (production-like, on step 8's databases). The staging
+  // and production pipeline lives in step 18; a second staging here would fight over queues.
+  // (Step 18's notes, kept for reference:)
+  // THREE ENVIRONMENTS, one Worker codebase:
+  //   dev         `npm run dev` / `npm test`: this top-level config, run locally (local D1,
+  //               KV, queues, Durable Objects, Workflows; Neon through the strings in .env)
+  //   production  `npm run deploy:production`: this top-level config, deployed as learn-mcp-step-20
+  //   staging     `npm run deploy:staging`: env.staging below, deployed as learn-mcp-step-20-staging
+  //
+  // Bindings are NOT inherited by an environment, so env.staging repeats every one of them,
+  // pointing at STAGING's own resources: its own D1 (sign-in data), Neon databases
+  // (through its own Hyperdrive configs), KV, queues, Workflow and Durable Objects.
+  // Nothing is shared between staging and production: no users, tenants, settings or data.
+  "name": "learn-mcp-trading-journal",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-22",
+  "workers_dev": true,
+  // Preview URLs would expose untested versions on public URLs: off.
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": { "enabled": true, "invocation_logs": true },
+    "traces": { "enabled": true }
+  },
+  // A custom domain (paid: you need to own a domain on Cloudflare) would go here:
+  //   "routes": [{ "pattern": "mcp.example.com", "custom_domain": true }],
+  // This course stays on free workers.dev URLs.
+
+  "vars": { "EMBEDDINGS": "workers-ai", "ENVIRONMENT": "production" },
+  "ai": { "binding": "AI", "remote": true },
+  // Shared with step 19 because the free account has no spare Hyperdrive configs.
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "6777313541644d98bf6c36be2ba835f3" },
+    { "binding": "TENANT_DB_ENTERPRISE", "id": "4f5bd0da7ddb4449bbec9a122c994cdf" }
+  ],
+  "durable_objects": { "bindings": [{ "name": "USER_STATE", "class_name": "UserState" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
+  "queues": {
+    "producers": [{ "binding": "TRADE_IMPORTS", "queue": "trade-imports" }],
+    "consumers": [
+      { "queue": "trade-imports", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3, "dead_letter_queue": "trade-imports-dlq" }
+    ]
+  },
+  // Created by the first deploy (automatic provisioning), then pinned.
+  "kv_namespaces": [{ "binding": "TENANT_CACHE", "id": "87f27eb8817f44169e38ed39485d83ff" }],
+  "d1_databases": [
+    { "binding": "AUTH_DB", "database_name": "learn-mcp-trading-journal-auth", "database_id": "0c1029ff-5ff8-4426-902e-d7b9e8d00cc3", "migrations_dir": "migrations" }
+  ],
+}
+
+
