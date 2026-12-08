@@ -45,3 +45,9 @@ Two users and two companies appear throughout the integration tests (A and B, sh
 ## Infrastructure
 
 Like steps 9–16: the deployed Hyperdrive configs and auth D1 from step 13, plus this step's own KV namespace `be93701e355b4560a9ae1fa37c480678` and queues `order-imports-step-17` and `sales-events-step-17`. The initial deploy failed on stale IDs; `wrangler.jsonc` now pins the IDs returned by `wrangler hyperdrive list`, `wrangler d1 list` and `wrangler kv namespace create LEARN_MCP_STEP_17_SETTINGS`.
+
+
+## Tests (npx vitest run)
+
+- Result: **54 passed | 95 skipped (149)**, 0 failed. Typecheck passes.
+- Skipped: tests that need the owner database URL (not set in this checkout's .env).

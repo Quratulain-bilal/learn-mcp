@@ -122,8 +122,8 @@ export const tenantCtx = (overrides: Partial<TenantContext> = {}): TenantContext
 export const DEDICATED = { tier: "dedicated", database: "TENANT_DB_ENTERPRISE" } as const;
 
 /** Calls the real Worker (with the OAuth layer) the way Claude or ChatGPT would. */
-export async function workerRpc(method: string, params: unknown, token?: string) {
-  const response = await exports.default.fetch(mcpRequest(method, params, token));
+export async function workerRpc(method: string, params: unknown, token?: string, protocolVersion = PROTOCOL_VERSION) {
+  const response = await exports.default.fetch(mcpRequest(method, params, token, protocolVersion));
   return { response, reply: response.status === 200 ? await readRpc(response) : undefined };
 }
 

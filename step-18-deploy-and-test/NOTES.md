@@ -68,3 +68,9 @@ I can't run the workflow from here (it needs your GitHub repo, secrets and envir
 ## Types
 
 With an `env` block, `wrangler types` drops the typed Durable Object and exports import, so `worker-configuration.d.ts` is the step 16 file plus `ENVIRONMENT`. To regenerate, remove the `env` block temporarily, run `npm run cf-typegen`, put the block back and re-add `ENVIRONMENT`.
+
+
+## Tests (npx vitest run)
+
+- Result: **148 passed | 1 failed (149)**. Typecheck passes.
+- The 1 failure is `test/matrix.test.ts` 'no SECURITY DEFINER function in our schemas is callable by the Worker's role': the connected Neon branch contains step-20's billing functions (`billing_checkout_session`, `billing_subscription_plan`). Unrelated to the confirmation gate; the branch is shared with later-step work.

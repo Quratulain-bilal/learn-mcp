@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { hasDatabase, workerRpc } from "../../test/helpers";
+import { hasDatabase, LATEST_PROTOCOL, sealedToken, workerRpc } from "../../test/helpers";
 import { authPost, connect, signIn, signUp } from "../../test/oauth";
 
 /**
@@ -12,6 +12,8 @@ import { authPost, connect, signIn, signUp } from "../../test/oauth";
 const unique = (name: string) => `${name}-${crypto.randomUUID().slice(0, 8)}@example.com`;
 const call = (token: string, name: string, args: Record<string, unknown> = {}) =>
   workerRpc("tools/call", { name, arguments: args }, token);
+const callLatest = (token: string, name: string, args: Record<string, unknown> = {}) =>
+  workerRpc("tools/call", { name, arguments: args }, token, LATEST_PROTOCOL);
 const companyName = async (orgId: string) =>
   (await env.AUTH_DB.prepare("SELECT name FROM organization WHERE id = ?").bind(orgId).first<{ name: string }>())!.name;
 
@@ -42,8 +44,13 @@ describe.skipIf(!hasDatabase)("one tenant context per request (needs Neon)", () 
       expect(denied.reply?.result.content[0].text, tool).toContain("Forbidden (403)");
     }
 
-    const removed = await call(owner.token, "remove_member", { email: memberEmail, confirm: true });
-    expect(removed.reply?.result.isError).toBeFalsy();
+    const first = await callLatest(owner.token, "remove_member", { email: memberEmail });
+    expect(first.reply?.result.resultType).toBe("input_required");
+    const removed = await callLatest(owner.token, "remove_member", {
+      email: memberEmail,
+      confirmationToken: sealedToken(first.reply?.result),
+    });
+    expect(removed.reply?.result.structuredContent.removed).toBe(true);
     const after = await workerRpc("tools/list", {}, member.token);
     expect(after.response.status).toBe(403);
   });

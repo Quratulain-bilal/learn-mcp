@@ -90,3 +90,9 @@ Local verification in this fork: `npm run typecheck` passes, `npm test -- --maxW
 Live authorization failed in Claude because step 19 shares step 18's auth D1 but had a new `BETTER_AUTH_SECRET`: the shared `jwks` row's private key was encrypted with step 18's secret, so step 19 could not sign OAuth tokens. Fixed by giving the JWT plugin a step-19-only keyring in the new `step19_jwks` table (`migrations/0002_step19_jwks.sql`); the shared `jwks` row is untouched, so steps 13 to 18 keep working. Reconnect the connector after redeploy so it receives a token signed by the new key. Live scripted OAuth smoke after the fix: `/api/auth/oauth2/token` returned `200`, the access token audience contained the step-19 `/mcp` URL, and `POST /mcp` with that token returned `200` with `tools`.
 
 A ChatGPT run of "How are we doing this year?" returned prose and the `monthly-sales-review` skill as text, without a `show_dashboard` call. Strengthened the tool description ("FIRST CHOICE", "renders the dashboard widget") and the skill so overview, health-check and year prompts call `show_dashboard` before answering; `get_sales_summary` no longer claims "how are we doing" questions. The server cannot force a host model to call a tool, so the widget still has to be verified where MCP Apps are supported.
+
+
+## Tests (npx vitest run)
+
+- Result: **60 passed | 98 skipped (158)**, 0 failed. Typecheck passes.
+- Skipped: tests that need the owner database URL (not set in this checkout's .env).
