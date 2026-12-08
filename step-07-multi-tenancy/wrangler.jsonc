@@ -2,9 +2,8 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "learn-mcp-step-07",
 	"main": "src/index.ts",
-	"compatibility_date": "2026-07-01",
+	"compatibility_date": "2026-08-04",
 	"compatibility_flags": [
-		"nodejs_compat"
 	],
 	"workers_dev": true,
 	"d1_databases": [

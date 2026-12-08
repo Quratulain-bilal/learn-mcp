@@ -4,8 +4,6 @@
   "name": "learn-mcp-step-17",
   "main": "src/index.ts",
   "compatibility_date": "2026-08-22",
-  // The agents, MCP SDK and Better Auth packages use a few Node.js APIs.
-  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   // Workers Logs (every console line, as searchable JSON) and automatic traces of every
   // request and its outgoing calls. Head sampling 1 = keep everything (fine at this scale;

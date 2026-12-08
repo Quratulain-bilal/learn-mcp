@@ -4,8 +4,6 @@
   "name": "learn-mcp-step-11",
   "main": "src/index.ts",
   "compatibility_date": "2026-08-22",
-  // The agents, MCP SDK and Better Auth packages use a few Node.js APIs.
-  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "observability": { "enabled": true },
   // Business data lives in Neon Postgres, reached through Hyperdrive (pooled connections).

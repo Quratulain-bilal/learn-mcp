@@ -1,0 +1,60 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // STOCKROOM, the capstone. Two deployed environments from one codebase (as in step 18):
+  //   production  `npm run deploy:production`: this top-level config (learn-mcp-step-21)
+  //   staging     `npm run deploy:staging`:    env.staging below (learn-mcp-step-21-staging)
+  //   dev         `npm run dev` / `npm test`:  this top-level config, run locally
+  // Bindings are not inherited, so env.staging repeats each one with STAGING's own
+  // resources. Nothing is shared between them: no users, companies or data.
+  // Everything here is on Cloudflare's free plan.
+  "name": "learn-mcp-step-21",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-22",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": { "enabled": true, "invocation_logs": true },
+    "traces": { "enabled": true }
+  },
+
+  "vars": { "EMBEDDINGS": "workers-ai", "ENVIRONMENT": "production" },
+  "ai": { "binding": "AI", "remote": true },
+  // Neon database "stockroom" (shared tier) and "stockroom_enterprise" (dedicated tier).
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "b4a72fec84c2499eb2550414d6598079" },
+    { "binding": "TENANT_DB_ENTERPRISE", "id": "688ced8749d04f179ca25dc49b11dce4" }
+  ],
+  "durable_objects": { "bindings": [{ "name": "USER_STATE", "class_name": "UserState" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
+  "workflows": [{ "name": "stockroom-purchase-orders", "binding": "PURCHASE_ORDERS", "class_name": "PurchaseOrderWorkflow" }],
+  "kv_namespaces": [{ "binding": "TENANT_CACHE", "id": "385ee0fdf857426f96b8b574aa1d7cc8" }],
+  "d1_databases": [
+    { "binding": "AUTH_DB", "database_name": "stockroom-auth", "database_id": "b8721982-a877-4a83-aa67-120b4f13ba1c", "migrations_dir": "migrations" }
+  ],
+
+  "env": {
+    "staging": {
+      "name": "learn-mcp-step-21-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "enabled": true, "invocation_logs": true } },
+      "vars": { "EMBEDDINGS": "workers-ai", "ENVIRONMENT": "staging" },
+      "ai": { "binding": "AI", "remote": true },
+      // Staging has ONE Neon database ("stockroom_staging"). The free plan allows 10
+      // Hyperdrive configs, so the enterprise binding points at the same staging database:
+      // the tenant router still runs, it just finds the same schema.
+      "hyperdrive": [
+        { "binding": "HYPERDRIVE", "id": "8935655aee9d4d6ab07407df93b07d51" },
+        { "binding": "TENANT_DB_ENTERPRISE", "id": "8935655aee9d4d6ab07407df93b07d51" }
+      ],
+      "durable_objects": { "bindings": [{ "name": "USER_STATE", "class_name": "UserState" }] },
+      "workflows": [{ "name": "stockroom-purchase-orders-staging", "binding": "PURCHASE_ORDERS", "class_name": "PurchaseOrderWorkflow" }],
+      "kv_namespaces": [{ "binding": "TENANT_CACHE", "id": "85874617ccef4b70aac3085b28445273" }],
+      "d1_databases": [
+        { "binding": "AUTH_DB", "database_name": "stockroom-auth-staging", "database_id": "03e0046c-6f64-4888-8668-0f30f1eb2097", "migrations_dir": "migrations" }
+      ]
+    }
+  }
+}
