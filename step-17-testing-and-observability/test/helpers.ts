@@ -1,4 +1,9 @@
-import { createMcpHandler } from "@modelcontextprotocol/server";
+import {
+  CLIENT_CAPABILITIES_META_KEY,
+  CLIENT_INFO_META_KEY,
+  createMcpHandler,
+  PROTOCOL_VERSION_META_KEY,
+} from "@modelcontextprotocol/server";
 import { exports, env } from "cloudflare:workers";
 import type { TenantContext } from "../src/tenant";
 import { createTenantRouter } from "../src/tenant-router";
@@ -9,13 +14,34 @@ import { createForTenant, hasDatabaseUrl, type Db, type ForTenant } from "../src
 import { createServer } from "../src/server";
 
 const PROTOCOL_VERSION = "2025-06-18";
+export const LATEST_PROTOCOL = "2026-07-28";
+const DEFAULT_CLIENT_CAPABILITIES = { elicitation: { form: {}, url: {} } };
 let nextId = 1;
 
 // JSON-RPC replies are loose JSON here; `any` keeps the test assertions readable.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type RpcReply = { result?: any; error?: any };
 
-export function mcpRequest(method: string, params: unknown, token?: string, protocolVersion = PROTOCOL_VERSION): Request {
+export function mcpRequest(
+  method: string,
+  params: unknown,
+  token?: string,
+  protocolVersion = PROTOCOL_VERSION,
+  clientCapabilities: Record<string, unknown> = DEFAULT_CLIENT_CAPABILITIES,
+): Request {
+  const modern = protocolVersion >= LATEST_PROTOCOL;
+  const wireParams =
+    modern && params && typeof params === "object" && !Array.isArray(params)
+      ? {
+          ...params,
+          _meta: {
+            ...((params as Record<string, unknown>)._meta as Record<string, unknown> | undefined),
+            [PROTOCOL_VERSION_META_KEY]: protocolVersion,
+            [CLIENT_INFO_META_KEY]: { name: "learn-mcp-tests", version: "1.0.0" },
+            [CLIENT_CAPABILITIES_META_KEY]: clientCapabilities,
+          },
+        }
+      : params;
   return new Request("http://localhost/mcp", {
     method: "POST",
     headers: {
@@ -24,9 +50,13 @@ export function mcpRequest(method: string, params: unknown, token?: string, prot
       "content-type": "application/json",
       accept: "application/json, text/event-stream",
       "mcp-protocol-version": protocolVersion,
+      ...(modern ? { "mcp-method": method } : {}),
+      ...(modern && typeof (params as { name?: unknown } | undefined)?.name === "string"
+        ? { "mcp-name": (params as { name: string }).name }
+        : {}),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify({ jsonrpc: "2.0", id: nextId++, method, params }),
+    body: JSON.stringify({ jsonrpc: "2.0", id: nextId++, method, params: wireParams }),
   });
 }
 
@@ -48,7 +78,11 @@ export async function readRpc(response: Response): Promise<RpcReply> {
  * A client for the MCP server as ONE given user, WITHOUT the OAuth layer, for fast tests
  * of the tools themselves. The OAuth layer is tested end to end in auth.test.ts.
  */
-export function clientAs(tenant: TenantContext, forTenant: ForTenant = testForTenant) {
+export function clientAs(
+  tenant: TenantContext,
+  forTenant: ForTenant = testForTenant,
+  clientCapabilities?: Record<string, unknown>,
+) {
   const handler = createMcpHandler(() =>
     createServer({
       forTenant,
@@ -60,15 +94,22 @@ export function clientAs(tenant: TenantContext, forTenant: ForTenant = testForTe
       importQueue: env.ORDER_IMPORTS,
       reports: env.SALES_REPORT,
       eventQueue: env.SALES_EVENTS,
+      confirmationSecret: env.CONFIRMATION_SECRET,
     }),
   );
   const rpc = async (method: string, params: unknown, protocolVersion?: string) =>
-    readRpc(await handler.fetch(mcpRequest(method, params, undefined, protocolVersion)));
+    readRpc(await handler.fetch(mcpRequest(method, params, undefined, protocolVersion, clientCapabilities)));
   return {
     rpc,
-    callTool: (name: string, args: Record<string, unknown>) =>
-      rpc("tools/call", { name, arguments: args }).then((r) => r.result),
+    callTool: (name: string, args: Record<string, unknown>, protocolVersion?: string) =>
+      rpc("tools/call", { name, arguments: args }, protocolVersion).then((r) => r.result),
   };
+}
+
+export function sealedToken(result: unknown): string {
+  const value = result as { requestState?: unknown } | undefined;
+  if (typeof value?.requestState !== "string") throw new Error("No sealed requestState in the first response");
+  return value.requestState;
 }
 
 /** A tenant context as tenant.ts would build it. Shared tier unless overridden. */

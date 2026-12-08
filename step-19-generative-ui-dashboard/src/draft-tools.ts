@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import type { ConfirmationGate } from "./confirmation";
 import type { ForTenant } from "./db";
 import { insertOrder } from "./order-tools";
 import type { TenantContext } from "./tenant";
@@ -43,9 +44,10 @@ export function registerDraftTools(
     tenant: TenantContext;
     /** Called after an order is saved (step 15: queues an order.created event). */
     onOrderCreated?: (order: { order_ref: string; order_date: string; total: number; customer_name: string }) => Promise<void>;
+    confirmation: ConfirmationGate;
   },
 ): void {
-  const { userState, forTenant, tenant, onOrderCreated } = deps;
+  const { userState, forTenant, tenant, onOrderCreated, confirmation } = deps;
 
   server.registerTool(
     "add_to_draft",
@@ -90,14 +92,21 @@ export function registerDraftTools(
     "clear_draft",
     {
       title: "Clear the draft order",
-      description: "Throw away the user's draft order. Confirm with the user first.",
+      description:
+        "Throw away the user's draft order. Call once to get the confirmation form, or a sealed token if the client can't show a form, then only continue after the user explicitly confirms.",
       inputSchema: z.object({
-        confirm: z.literal(true).describe("Set to true ONLY after the user has explicitly confirmed throwing the draft away."),
+        confirmationToken: z
+          .string()
+          .max(2000)
+          .optional()
+          .describe("Only for clients without elicitation: send back the sealed token from the first call."),
       }),
       outputSchema: z.object({ cleared: z.boolean() }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
-    async () => {
+    async (args, ctx) => {
+      const approved = await confirmation.require(ctx, "clear_draft", args, "CLEAR", "Throw away your current draft order?");
+      if (!approved.ok) return approved.result;
       const cleared = await userState.clearDraft();
       return {
         content: [{ type: "text", text: cleared ? "The draft was cleared." : "There was no draft to clear." }],

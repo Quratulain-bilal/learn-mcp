@@ -41,6 +41,7 @@ const mcpHandler = createMcpHandler(
       importQueue: workerEnv.ORDER_IMPORTS,
       reports: workerEnv.SALES_REPORT,
       eventQueue: workerEnv.SALES_EVENTS,
+      confirmationSecret: workerEnv.CONFIRMATION_SECRET,
     });
   },
   { route: "/mcp" },

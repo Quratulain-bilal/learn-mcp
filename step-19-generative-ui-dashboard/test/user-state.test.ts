@@ -35,13 +35,13 @@ describe("UserState Durable Object (no database needed)", () => {
 
   it(`allows ${RATE_LIMIT} write calls a minute per user, then refuses with a retry time; reads still work`, async () => {
     const client = clientAs(freshUser());
-    for (let i = 0; i < RATE_LIMIT; i++) expect((await client.callTool("clear_draft", { confirm: true })).isError).toBeFalsy();
+    for (let i = 0; i < RATE_LIMIT; i++) expect((await client.callTool("clear_draft", { confirmationToken: "invalid" }, "2026-07-28")).isError).toBeFalsy();
     const refused = await client.callTool("add_to_draft", { product: "Ergo Chair" });
     expect(refused.isError).toBe(true);
     expect(refused.content[0].text).toMatch(/Rate limit reached.*Try this again in \d+ second/);
     expect((await client.callTool("view_draft", {})).isError).toBeFalsy(); // read-only: not limited
     // Another user is unaffected.
-    expect((await clientAs(freshUser()).callTool("clear_draft", { confirm: true })).isError).toBeFalsy();
+    expect((await clientAs(freshUser()).callTool("clear_draft", { confirmationToken: "invalid" }, "2026-07-28")).isError).toBeFalsy();
   });
 
   it("the alarm deletes a draft untouched for 24 hours, and keeps a recently touched one", async () => {

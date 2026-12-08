@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import type { ConfirmationGate } from "./confirmation";
 import type { SettingsStore } from "./settings";
 import type { TenantContext } from "./tenant";
 import { READ_ONLY, dbError, toolError } from "./tool-helpers";
@@ -25,9 +26,9 @@ const settingsSchema = z.object({
 
 export function registerCompanyTools(
   server: McpServer,
-  deps: { authDb: D1Database; settings: SettingsStore; tenant: TenantContext },
+  deps: { authDb: D1Database; settings: SettingsStore; tenant: TenantContext; confirmation: ConfirmationGate },
 ): void {
-  const { authDb, settings, tenant } = deps;
+  const { authDb, settings, tenant, confirmation } = deps;
 
   // ---------------------------------------------------------------------------------
   server.registerTool(
@@ -182,18 +183,29 @@ export function registerCompanyTools(
       title: "Remove a member from the company",
       description:
         "Remove a person from this company (admins only). They lose access on their very next request, even with a token they already have. " +
-        "You can't remove yourself or the last admin. Confirm with the user first: this can't be undone by the removed person.",
+        "You can't remove yourself or the last admin. This is irreversible: call once to get the confirmation form, or a sealed token if the client can't show a form, then only continue after the user explicitly confirms.",
       inputSchema: z.object({
         email: email.describe("The email of the person to remove."),
-        confirm: z
-          .literal(true)
-          .describe("Set to true ONLY after the user has explicitly confirmed removing this person in this conversation."),
+        confirmationToken: z
+          .string()
+          .max(2000)
+          .optional()
+          .describe("Only for clients without elicitation: send back the sealed token from the first call."),
       }),
       outputSchema: z.object({ email: z.string(), removed: z.boolean() }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
-    async ({ email }) => {
+    async (args, ctx) => {
+      const { email } = args;
       if (tenant.role !== "admin") return forbidden("remove members");
+      const approved = await confirmation.require(
+        ctx,
+        "remove_member",
+        args,
+        "REMOVE",
+        `Permanently remove ${email} from this company?`,
+      );
+      if (!approved.ok) return approved.result;
       const target = await authDb
         .prepare(
           `SELECT m.id AS memberId, m.userId AS userId, m.role AS role

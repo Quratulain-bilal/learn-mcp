@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { asOwner, clientAs, hasDatabase, tenantCtx } from "./helpers";
+import { asOwner, clientAs, hasDatabase, LATEST_PROTOCOL, sealedToken, tenantCtx } from "./helpers";
 
 /** Adds a user and their membership to the local D1, so the Workflow's membership check passes. */
 async function makeMember(orgId: string, userId: string, role = "admin") {
@@ -27,6 +27,12 @@ const until = async <T>(read: () => Promise<T>, done: (v: T) => boolean, seconds
     await new Promise((r) => setTimeout(r, 1000));
   }
   throw new Error("timed out waiting for the report");
+};
+
+const approve = async (client: ReturnType<typeof clientAs>, report_id: string) => {
+  const first = await client.callTool("approve_report", { report_id }, LATEST_PROTOCOL);
+  expect(first.resultType).toBe("input_required");
+  return client.callTool("approve_report", { report_id, confirmationToken: sealedToken(first) }, LATEST_PROTOCOL);
 };
 
 describe.skipIf(!hasDatabase)("generate_sales_report Workflow (needs Neon)", () => {
@@ -62,14 +68,14 @@ describe.skipIf(!hasDatabase)("generate_sales_report Workflow (needs Neon)", () 
     const refused = await member.callTool("approve_report", { report_id: id });
     expect(refused.content[0].text).toContain("Forbidden (403)");
 
-    expect((await admin.callTool("approve_report", { report_id: id })).isError).toBeFalsy();
+    expect((await approve(admin, id)).structuredContent.approved).toBe(true);
     const published = await until(
       () => admin.callTool("get_report_status", { report_id: id }),
       (r) => r.structuredContent?.stage === "published",
     );
     expect(published.structuredContent.run_status).toBe("complete");
     // Approving twice is refused politely: it's no longer awaiting approval.
-    expect((await admin.callTool("approve_report", { report_id: id })).content[0].text).toContain("not awaiting approval");
+    expect((await approve(admin, id)).content[0].text).toContain("not awaiting approval");
   });
 
   it("another company can't see or approve this company's report", async () => {
@@ -78,7 +84,7 @@ describe.skipIf(!hasDatabase)("generate_sales_report Workflow (needs Neon)", () 
     started.push(id);
     const nosy = clientAs(tenantCtx({ orgId: "someone-else", userId }));
     expect((await nosy.callTool("get_report_status", { report_id: id })).content[0].text).toContain("was found in your company");
-    expect((await nosy.callTool("approve_report", { report_id: id })).content[0].text).toContain("was found in your company");
+    expect((await approve(nosy, id)).content[0].text).toContain("was found in your company");
   });
 
   it("a run started by someone who's no longer a member fails without reading anything", { timeout: 120_000 }, async () => {

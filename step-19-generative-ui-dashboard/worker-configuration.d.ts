@@ -16,6 +16,7 @@ interface __BaseEnv_Env {
 	/** Set per environment in wrangler.jsonc (vars). */
 	ENVIRONMENT: "staging" | "production";
 	BETTER_AUTH_SECRET: string;
+	CONFIRMATION_SECRET: string;
 	USER_STATE: DurableObjectNamespace<import("./src/index").UserState>;
 	SALES_REPORT: Workflow<Parameters<import("./src/index").SalesReportWorkflow['run']>[0]['payload']>;
 }

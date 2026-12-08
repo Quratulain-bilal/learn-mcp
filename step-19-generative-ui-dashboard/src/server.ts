@@ -5,6 +5,7 @@ import { registerDraftTools } from "./draft-tools";
 import { type OrderCreatedMessage, orderCreatedEmitter, registerEvents } from "./events";
 import { type ImportMessage, registerImportTools } from "./imports";
 import { auditToolCalls } from "./audit";
+import { createConfirmationGate } from "./confirmation";
 import { traceForTenant, traceQueue, traceWorkflow } from "./observability";
 import { rateLimitWriteTools } from "./rate-limit";
 import type { ForTenant } from "./db";
@@ -41,20 +42,26 @@ export interface ServerDeps {
   reports: Workflow<ReportParams>;
   /** Producer for the sales-events queue (order.created, then sales.threshold_reached). */
   eventQueue: Queue<OrderCreatedMessage>;
+  /** HMAC key for sealed destructive-action confirmations. */
+  confirmationSecret: string;
 }
 
 /**
  * Builds a brand-new MCP server for ONE request by ONE user in ONE company. Every tool,
  * resource and prompt gets the same tenant context; none of them takes a company id.
  */
-export function createServer({ forTenant, authDb, cache, tenant, embedder, userState, importQueue, reports, eventQueue }: ServerDeps): McpServer {
+export function createServer({ forTenant, authDb, cache, tenant, embedder, userState, importQueue, reports, eventQueue, confirmationSecret }: ServerDeps): McpServer {
   // Observability (step 17): every database transaction, queue send and Workflow call is
   // logged as a named span with the request id and company.
   forTenant = traceForTenant(forTenant, tenant);
   importQueue = traceQueue(importQueue, "order-imports", tenant);
   eventQueue = traceQueue(eventQueue, "sales-events", tenant);
   reports = traceWorkflow(reports, tenant);
-  const server = new McpServer({ name: "learn-mcp-step-19", version: "0.19.0" });
+  const confirmation = createConfirmationGate(confirmationSecret, tenant);
+  const server = new McpServer(
+    { name: "learn-mcp-step-19", version: "0.19.0" },
+    { requestState: { verify: (state, ctx) => confirmation.codec.verify(state, ctx) } },
+  );
   // FIRST, before any tool exists: every write tool gets the per-user rate limit.
   rateLimitWriteTools(
     server,
@@ -68,14 +75,14 @@ export function createServer({ forTenant, authDb, cache, tenant, embedder, userS
   registerSalesTools(server, forTenant, tenant);
   const onOrderCreated = orderCreatedEmitter(eventQueue, tenant);
   registerOrderTools(server, forTenant, tenant, settings, onOrderCreated);
-  registerDraftTools(server, { userState, forTenant, tenant, onOrderCreated });
+  registerDraftTools(server, { userState, forTenant, tenant, onOrderCreated, confirmation });
   registerEvents(server, { forTenant, tenant });
   registerImportTools(server, { forTenant, tenant, queue: importQueue });
-  registerReportTools(server, { forTenant, tenant, workflow: reports });
+  registerReportTools(server, { forTenant, tenant, workflow: reports, confirmation });
   registerDashboard(server, { forTenant, tenant, settings });
   registerTasks(server, { forTenant, tenant, workflow: reports });
   registerPolicyTools(server, { forTenant, embedder, tenant });
-  registerCompanyTools(server, { authDb, settings, tenant });
+  registerCompanyTools(server, { authDb, settings, tenant, confirmation });
   registerMemberTools(server, authDb, tenant);
   registerSchemaDocs(server);
   registerWidgetResources(server);

@@ -4,6 +4,7 @@ import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloud
 import { NonRetryableError } from "cloudflare:workflows";
 import { z } from "zod";
 import { lookupRole } from "./auth";
+import type { ConfirmationGate } from "./confirmation";
 import type { Db, ForTenant } from "./db";
 import { type TenantContext, type TenantEnvelope, envelope, lookupPlacement } from "./tenant";
 import { createTenantRouter } from "./tenant-router";
@@ -210,9 +211,9 @@ export async function startReport(
 
 export function registerReportTools(
   server: McpServer,
-  deps: { forTenant: ForTenant; tenant: TenantContext; workflow: Workflow<ReportParams> },
+  deps: { forTenant: ForTenant; tenant: TenantContext; workflow: Workflow<ReportParams>; confirmation: ConfirmationGate },
 ): void {
-  const { forTenant, tenant, workflow } = deps;
+  const { forTenant, tenant, workflow, confirmation } = deps;
 
   /** This company's report row, or null (missing and another company's look the same). */
   const findReport = (reportId: string) =>
@@ -298,15 +299,31 @@ export function registerReportTools(
     {
       title: "Approve and publish a sales report",
       description:
-        "Approve a finished sales report (stage awaiting_approval) so it's published (admins only). Confirm with the user first.",
-      inputSchema: z.object({ report_id: reportId }),
+        "Approve a finished sales report (stage awaiting_approval) so it's published (admins only). This is irreversible: call once to get the confirmation form, or a sealed token if the client can't show a form, then only continue after the user explicitly confirms.",
+      inputSchema: z.object({
+        report_id: reportId,
+        confirmationToken: z
+          .string()
+          .max(2000)
+          .optional()
+          .describe("Only for clients without elicitation: send back the sealed token from the first call."),
+      }),
       outputSchema: z.object({ report_id: z.string(), approved: z.boolean() }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    async ({ report_id }) => {
+    async (args, ctx) => {
+      const { report_id } = args;
       if (tenant.role !== "admin") {
         return toolError("Forbidden (403): only company admins can approve reports. Your role is member. Ask an admin.");
       }
+      const approved = await confirmation.require(
+        ctx,
+        "approve_report",
+        args,
+        "PUBLISH",
+        `Publish sales report ${report_id}? This cannot be undone.`,
+      );
+      if (!approved.ok) return approved.result;
       try {
         const row = await findReport(report_id);
         if (!row) return toolError(`No report ${report_id} was found in your company.`);

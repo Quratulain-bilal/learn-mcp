@@ -1,9 +1,11 @@
+import type { ServerContext } from "@modelcontextprotocol/server";
 import { env } from "cloudflare:workers";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createAuth } from "../src/auth";
+import { createConfirmationGate, type ConfirmationState } from "../src/confirmation";
 import { untrusted } from "../src/tool-helpers";
 import { plantCompany, removeCompany, uniqueOrg } from "./fixtures";
-import { asOwner, brokenForTenant, clientAs, hasDatabase, tenantCtx, testForTenant, workerRpc } from "./helpers";
+import { asOwner, brokenForTenant, clientAs, hasDatabase, LATEST_PROTOCOL, tenantCtx, testForTenant, workerRpc } from "./helpers";
 import { connect } from "./oauth";
 
 /**
@@ -144,5 +146,77 @@ describe("R7 abuse: AI-backed searches have their own per-user limit", () => {
     }
     const refused = await client.callTool("search_sales_policy", { question: "discounts?" });
     expect(refused.content[0].text).toMatch(/at most 30 searches per minute.*Try this again in \d+ second/);
+  });
+});
+
+describe("R5 destructive confirmations are sealed to the company, user, tool and arguments", () => {
+  const ctx = (state?: ConfirmationState, accepted = true): ServerContext =>
+    ({
+      mcpReq: {
+        method: "tools/call",
+        requestState: () => state,
+        inputResponses: accepted
+          ? { confirm: { action: "accept", content: { confirmation: "REMOVE" } } }
+          : { confirm: { action: "decline" } },
+      },
+    }) as unknown as ServerContext;
+  const companyA = tenantCtx({ orgId: uniqueOrg("confirm-a"), userId: "user-a" });
+  const companyB = tenantCtx({ orgId: uniqueOrg("confirm-b"), userId: "user-a" });
+
+  it("returns a two-call token when the client did not declare elicitation", async () => {
+    const client = clientAs(tenantCtx({ userId: crypto.randomUUID() }), undefined, {});
+    const first = await client.callTool("clear_draft", {}, LATEST_PROTOCOL);
+    expect(first.resultType).not.toBe("input_required");
+    expect(first.isError).toBe(true);
+    const token = /confirmationToken "([^"]+)"/.exec(first.content[0].text)?.[1];
+    expect(token).toBeTruthy();
+    const second = await client.callTool("clear_draft", { confirmationToken: token }, LATEST_PROTOCOL);
+    expect(second.isError).toBeFalsy();
+    expect(second.structuredContent).toEqual({ cleared: false });
+  });
+
+  it("accepts the same arguments, but refuses changed arguments", async () => {
+    const gate = createConfirmationGate(env.CONFIRMATION_SECRET, companyA);
+    const first = await gate.require(ctx(), "remove_member", { email: "a@b.co" }, "REMOVE", "Remove a@b.co?");
+    expect(first.ok).toBe(false);
+    const token = first.ok ? "" : first.token;
+
+    const same = await gate.require(ctx(), "remove_member", { email: "a@b.co", confirmationToken: token }, "REMOVE", "Remove a@b.co?");
+    expect(same.ok).toBe(true);
+    const changed = await gate.require(ctx(), "remove_member", { email: "other@b.co", confirmationToken: token }, "REMOVE", "Remove other@b.co?");
+    expect(changed.ok).toBe(false);
+  });
+
+  it("refuses a token minted for another company or user", async () => {
+    const gateA = createConfirmationGate(env.CONFIRMATION_SECRET, companyA);
+    const gateB = createConfirmationGate(env.CONFIRMATION_SECRET, companyB);
+    const first = await gateA.require(ctx(), "remove_member", { email: "a@b.co" }, "REMOVE", "Remove a@b.co?");
+    const token = first.ok ? "" : first.token;
+    const crossCompany = await gateB.require(ctx(), "remove_member", { email: "a@b.co", confirmationToken: token }, "REMOVE", "Remove a@b.co?");
+    expect(crossCompany.ok).toBe(false);
+  });
+
+  it("refuses an expired token", async () => {
+    const gate = createConfirmationGate(env.CONFIRMATION_SECRET, companyA, 1);
+    const first = await gate.require(ctx(), "remove_member", { email: "a@b.co" }, "REMOVE", "Remove a@b.co?");
+    const token = first.ok ? "" : first.token;
+    await new Promise((resolve) => setTimeout(resolve, 2100));
+    const expired = await gate.require(ctx(), "remove_member", { email: "a@b.co", confirmationToken: token }, "REMOVE", "Remove a@b.co?");
+    expect(expired.ok).toBe(false);
+  });
+
+  it("refuses a declined elicitation even with valid state", async () => {
+    const gate = createConfirmationGate(env.CONFIRMATION_SECRET, companyA);
+    const first = await gate.require(ctx(), "remove_member", { email: "a@b.co" }, "REMOVE", "Remove a@b.co?");
+    const token = first.ok ? "" : first.token;
+    const state = await gate.codec.verify(token, ctx());
+    const declined = await gate.require(
+      ctx(state, false),
+      "remove_member",
+      { email: "a@b.co", confirmationToken: token },
+      "REMOVE",
+      "Remove a@b.co?",
+    );
+    expect(declined.ok).toBe(false);
   });
 });

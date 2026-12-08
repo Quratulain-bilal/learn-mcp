@@ -34,6 +34,8 @@ export default defineConfig(async () => {
             EMBEDDINGS: "test",
             // A throwaway secret for tests only; real ones live in .dev.vars / wrangler secrets.
             BETTER_AUTH_SECRET: "test-only-secret-not-used-anywhere-else-0123456789",
+            // Seals destructive-action confirmations in tests only.
+            CONFIRMATION_SECRET: "test-only-confirmation-secret-0123456789abcdef",
             // Database tests act as mcp_connector through the HYPERDRIVE binding. A few also
             // need the owner role (to clean up test orders and to plant bugs inside a
             // rolled-back transaction). Without these settings those tests are skipped.

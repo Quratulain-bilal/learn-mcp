@@ -10,7 +10,8 @@ interface __BaseEnv_Env {
 	SALES_EVENTS: Queue;
 	AI: Ai;
 	EMBEDDINGS: "workers-ai";
-	BETTER_AUTH_SECRET: string;
+  BETTER_AUTH_SECRET: string;
+	CONFIRMATION_SECRET: string;
 	USER_STATE: DurableObjectNamespace<import("./src/index").UserState>;
 	SALES_REPORT: Workflow<Parameters<import("./src/index").SalesReportWorkflow['run']>[0]['payload']>;
 }
