@@ -1,5 +1,7 @@
 # Step 07 notes
 
+Live MCP endpoint: `https://learn-mcp-step-07.learn-mcp-step-01.workers.dev/mcp`
+
 ## Local setup
 
 - Worker: `learn-mcp-step-07`.

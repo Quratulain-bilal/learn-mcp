@@ -1,5 +1,7 @@
 # Step 17 notes: testing, evals and observability
 
+Live MCP endpoint: `https://learn-mcp-step-17.learn-mcp-step-01.workers.dev/mcp`
+
 Built on step 16. Tests, CI and the free retrieval eval need no paid account. `npm run evals` is the optional paid tool-choice eval through the Claude API, so it is not run in CI.
 
 ## Test plan: what each layer catches

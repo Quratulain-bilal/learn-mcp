@@ -1,5 +1,7 @@
 # Step 09 notes: generative UI with MCP Apps
 
+Live MCP endpoint: `https://learn-mcp-step-09.learn-mcp-step-01.workers.dev/mcp`
+
 ## What I built
 
 Three React widgets for the step 8 server, using only the standard MCP Apps APIs (`@modelcontextprotocol/ext-apps` 2.0.4), with nothing Claude- or ChatGPT-specific:
@@ -69,3 +71,8 @@ Step 9 adds no migrations, so it **shares step 8's databases and Hyperdrive conf
 | Text answer still makes sense if the widget doesn't render | | |
 
 Claude Desktop caches UI resources: after a widget change, bump `VERSION` in `src/widgets/resources.ts` (or fully quit and relaunch Desktop).
+
+## Tests (npm test)
+
+- Result: **54 passed (54)**, 0 failed. Typecheck passes.
+- Includes the widget bundle check and the tools that drive the three widgets.

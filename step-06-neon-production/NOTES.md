@@ -1,5 +1,7 @@
 # Step 06 notes
 
+Live MCP endpoint: `https://learn-mcp-step-06.learn-mcp-step-01.workers.dev/mcp`
+
 This step makes the Step 05 sales server production-ready. Auth stays in D1. Neon remains the business database, but this step adds pooled access through Cloudflare Hyperdrive, paginated reads, a transactional write, and row-level security enforced inside Postgres.
 
 The Worker no longer trusts application filters alone. Every sales query runs through `forTenant`, which opens a transaction, calls `set_config('app.tenant_id', $1, true)` with the company id from the verified token, then runs the reviewed query. The company id is also a bound parameter in every query, and `FORCE ROW LEVEL SECURITY` with matching `USING` and `WITH CHECK` policies makes a missing company fail closed with no rows.
@@ -60,3 +62,12 @@ All six business tables show `relrowsecurity = true` and `relforcerowsecurity = 
 The live MCP OAuth flow was completed in the browser-style sign-in and consent pages. All six tools are listed. `list_orders` returned 3 rows on the first page with cursor `3`, `get_sales_summary` returned 6 monthly rows, `answer_business_question` returned 5 product rows, `describe_schema` returned 6 tables with their keys, and `create_order` committed a real order with total `1200.00`. Read tools put their compact JSON in the text content as well as `structuredContent`, because some chat clients do not surface structured content to the model. The schema key query qualifies `table_name` as `tc.table_name` so the join with `information_schema.key_column_usage` is not ambiguous.
 
 The live connection strings and generated secrets are intentionally not committed. Automated tests use a deterministic in-memory sales store and a fake SQL client, so they check tool behavior, tenant scoping, transaction setup and the RLS audit without live credentials.
+
+## Redeployment (free-plan quota)
+
+The original Hyperdrive config (`4972edc115d84a89ad427943c0356fed`) and the `learn-mcp-step-06-auth` D1 database were removed from the account when the free plan hit its Hyperdrive (10) and D1 (10) limits, so the Worker was redeployed (version `d15edccb`) with two quota-driven changes:
+
+- **Auth** reuses step 05's D1 database (`learn-mcp-step-05-auth`) — this step adds no auth migrations, so the schema era matches. Steps 14 to 20 already reuse step 13's D1 the same way.
+- **Neon** is reached through the `NEON_DATABASE_URL` secret (the least-privilege `learn_mcp_connector` role on the same `step-06` branch) using the code's built-in fallback `HYPERDRIVE?.connectionString ?? NEON_DATABASE_URL`. `/healthz` now reports `database: direct`.
+
+Verified after redeployment: `GET /mcp` returns 401 (auth required), `/api/auth/ok` returns 200, `/.well-known/oauth-protected-resource` returns 200 (same as steps 05 and 07), and both the owner and connector connection strings still reach the branch's six public tables.

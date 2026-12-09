@@ -1,5 +1,7 @@
 # Step 08 notes (local)
 
+Live MCP endpoint: `https://learn-mcp-step-08.learn-mcp-step-01.workers.dev/mcp`
+
 ## Shared-tier setup
 
 - Scaffolded from step 07; Worker `learn-mcp-step-08`, D1 `learn-mcp-step-08-auth` (`3a709107-3bd2-4f64-a1ea-dcb9a617be72`), KV `LEARN_MCP_STEP_08_SETTINGS` (`c6fc6dae50e542bf87abad4a5210efa8`), AI binding added.

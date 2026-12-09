@@ -6,17 +6,15 @@
 	"compatibility_flags": [
 	],
 	"workers_dev": true,
+	// The free plan's D1 quota (10) and Hyperdrive quota (10) are full, so this step reuses
+	// step 05's auth database (same Better Auth schema era: this step adds no migrations) and
+	// reaches Neon through the NEON_DATABASE_URL secret instead of Hyperdrive; the code falls
+	// back automatically (env.HYPERDRIVE?.connectionString ?? env.NEON_DATABASE_URL).
 	"d1_databases": [
 		{
 			"binding": "AUTH_DB",
-			"database_name": "learn-mcp-step-06-auth",
-			"database_id": "a616373b-edb5-4802-b4af-22a634f77ca8"
-		}
-	],
-	"hyperdrive": [
-		{
-			"binding": "HYPERDRIVE",
-			"id": "4972edc115d84a89ad427943c0356fed"
+			"database_name": "learn-mcp-step-05-auth",
+			"database_id": "ed0ff080-0004-4f54-a8ee-f83b05f506be"
 		}
 	]
 }

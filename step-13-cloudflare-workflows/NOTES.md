@@ -1,5 +1,7 @@
 # Step 13 notes: durable jobs with Cloudflare Workflows
 
+Live MCP endpoint: `https://learn-mcp-step-13.learn-mcp-step-01.workers.dev/mcp`
+
 ## What I built
 
 **`SalesReportWorkflow`** (`src/sales-report.ts`), bound as `SALES_REPORT` in the same Worker that serves `/mcp`. One run per report, as named, durable steps:

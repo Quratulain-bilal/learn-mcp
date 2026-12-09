@@ -1,5 +1,7 @@
 # Step 11 notes: per-user state with Durable Objects
 
+Live MCP endpoint: `https://learn-mcp-step-11.learn-mcp-step-01.workers.dev/mcp`
+
 ## What I built
 
 A **`UserState`** Durable Object (`src/user-state.ts`), one per signed-in user **in one company**, named `org:<orgId>:user:<userId>` with the step 7 `tenantObjectName()` helper. It holds:

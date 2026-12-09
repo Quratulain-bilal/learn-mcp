@@ -1,5 +1,7 @@
 # Step 12 notes: background bulk imports with Queues
 
+Live MCP endpoint: `https://learn-mcp-step-12.learn-mcp-step-01.workers.dev/mcp`
+
 ## What I built
 
 - **`bulk_import_orders`** (write): takes CSV text with the header `order_date,customer_email,product,quantity` (one single-product order per row, at most 2,000 rows or 200,000 characters).

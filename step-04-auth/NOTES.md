@@ -1,5 +1,7 @@
 # Step 04 notes
 
+Live MCP endpoint: `https://learn-mcp-step-04.learn-mcp-step-01.workers.dev/mcp`
+
 ## What is implemented
 
 - Remote MCP server `learn-mcp-step-04` using the stateless Cloudflare MCP handler.

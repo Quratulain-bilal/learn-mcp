@@ -1,5 +1,7 @@
 # Step 14 notes: long-running work with MCP Tasks
 
+Live MCP endpoint: `https://learn-mcp-step-14.learn-mcp-step-01.workers.dev/mcp`
+
 ## What I built
 
 The step 13 `SalesReportWorkflow`, exposed through the **MCP Tasks extension** (`io.modelcontextprotocol/tasks`, SEP-2663, schema `2026-07-28`) in `src/tasks.ts`:
