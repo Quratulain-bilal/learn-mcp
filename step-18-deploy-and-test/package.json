@@ -35,7 +35,7 @@
     "db:seed:production": "cross-env ENV_FILE=.env.production tsx scripts/seed-company.ts",
     "test:staging": "cross-env ENV_FILE=.env.staging vitest run",
     "auth:migrate:staging": "wrangler d1 migrations apply learn-mcp-step-12-auth --remote --env staging",
-    "auth:migrate:production": "wrangler d1 migrations apply learn-mcp-step-13-auth --remote",
+    "auth:migrate:production": "wrangler d1 migrations apply learn-mcp-step-18-auth --remote",
     "rollback:staging": "wrangler rollback --env staging",
     "rollback:production": "wrangler rollback"
   },

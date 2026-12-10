@@ -52,7 +52,7 @@
   // Created by the first deploy (automatic provisioning), then pinned.
   "kv_namespaces": [{ "binding": "TENANT_CACHE", "id": "5006c033fb2b4ba5ac2ee1d45766645e" }],
   "d1_databases": [
-    { "binding": "AUTH_DB", "database_name": "learn-mcp-step-13-auth", "database_id": "5243b652-7a02-4275-a566-8c4519bd0a59", "migrations_dir": "migrations" }
+    { "binding": "AUTH_DB", "database_name": "learn-mcp-step-18-auth", "database_id": "bbebd6a2-e11e-4f13-84b8-cbc9d1822aa1", "migrations_dir": "migrations" }
   ],
 
   "env": {

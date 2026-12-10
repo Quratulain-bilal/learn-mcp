@@ -40,8 +40,8 @@
   "d1_databases": [
     {
       "binding": "AUTH_DB",
-      "database_name": "learn-mcp-step-09-auth",
-      "database_id": "206d4e5f-c90b-4d03-bd63-9c41a5532e16",
+      "database_name": "learn-mcp-step-08-auth",
+      "database_id": "3a709107-3bd2-4f64-a1ea-dcb9a617be72",
       "migrations_dir": "migrations"
     }
   ]

@@ -9,7 +9,7 @@ Built on **step 17**; the observability spans, eval set and free eval shape test
 | How | `npm run dev`, `npm test` (local) | `npm run deploy:staging` | `npm run deploy:production` |
 | Worker | local | `learn-mcp-step-18-staging` | `learn-mcp-step-18` |
 | URL | localhost | https://learn-mcp-step-18-staging.learn-mcp-step-01.workers.dev/mcp | https://learn-mcp-step-18.learn-mcp-step-01.workers.dev/mcp |
-| Sign-in (D1) | local | `learn-mcp-step-12-auth` | `learn-mcp-step-13-auth` |
+| Sign-in (D1) | local | `learn-mcp-step-12-auth` | `learn-mcp-step-18-auth` |
 | Neon | `.env` (`step18_dev`) | isolated `step18_staging` data is created and tested, but the live Worker still reads the shared step 13 database through Hyperdrive | isolated `step18_production` data is created and tested, but the live Worker still reads the shared step 13 database through Hyperdrive |
 | Hyperdrive | local strings | same config as production | `4f5bd0da7ddb4449bbec9a122c994cdf` for both bindings |
 | Queues | local | `order-imports-step-18-staging`, `sales-events-step-18-staging` | `order-imports-step-18`, `sales-events-step-18` |
@@ -17,7 +17,7 @@ Built on **step 17**; the observability spans, eval set and free eval shape test
 | KV | local | `8690e3bfbdd646c4a285554dbdc79447` | `5006c033fb2b4ba5ac2ee1d45766645e` |
 | `BETTER_AUTH_SECRET` | `.dev.vars` | uploaded from the step 12 value via `wrangler versions secret put`; never printed | uploaded from the step 16 value; never printed |
 
-All in `wrangler.jsonc`: the top level is production (and dev), and `env.staging` repeats **every** binding because bindings aren't inherited. KV, queues, Workflow and D1 auth are separate per environment: staging uses `learn-mcp-step-12-auth`, production uses `learn-mcp-step-13-auth`. Each has its own `BETTER_AUTH_SECRET`, sessions and signing keys; sessions and tokens were cleared when staging moved. The table shows the resources the deployed Workers use; the free-plan quota still blocks new Hyperdrive configs, so staging and production reuse one Hyperdrive config. Isolated Neon databases are created, migrated and available for tests, but need new Hyperdrive configs before they can be bound. `ENVIRONMENT` is a var per environment.
+All in `wrangler.jsonc`: the top level is production (and dev), and `env.staging` repeats **every** binding because bindings aren't inherited. KV, queues, Workflow and D1 auth are separate per environment: staging uses `learn-mcp-step-12-auth`, production uses `learn-mcp-step-18-auth`. Each has its own `BETTER_AUTH_SECRET`, sessions and signing keys; sessions and tokens were cleared when staging moved. The table shows the resources the deployed Workers use; the free-plan quota still blocks new Hyperdrive configs, so staging and production reuse one Hyperdrive config. Isolated Neon databases are created, migrated and available for tests, but need new Hyperdrive configs before they can be bound. `ENVIRONMENT` is a var per environment.
 
 - **Scripts** accept `ENV_FILE` (for example `npm run db:migrate:staging` sets `ENV_FILE=.env.staging`), so migrations, seeding, embedding and `tenant:dedicate` work per environment. Added `db:migrate:production`, `db:seed:staging`, `db:seed:production` and `test:staging`. `npm run auth:migrate:staging` applies the D1 auth schema to staging.
 - **No custom domain:** it needs a domain you pay for. The commented `routes` entry in `wrangler.jsonc` shows where one goes. `preview_urls` is off, so untested versions don't get public URLs.
@@ -55,7 +55,7 @@ I can't run the workflow from here (it needs your GitHub repo, secrets and envir
 ## Verified
 
 - Staging deployed as `learn-mcp-step-18-staging`; `/version` reports `{"name":"learn-mcp-step-18","release":"1.0.0","environment":"staging"}`, `/mcp` returns 401 without a token, and `/sign-in` returns 200.
-- Staging KV namespace and four step 18 queues were created. D1 auth is now separate: staging uses `learn-mcp-step-12-auth`, production uses `learn-mcp-step-13-auth`, with different secrets and signing keys. Hyperdrive is still reused from step 13.
+- Staging KV namespace and four step 18 queues were created. D1 auth is now separate: staging uses `learn-mcp-step-12-auth`, production uses `learn-mcp-step-18-auth`, with different secrets and signing keys. Hyperdrive is still reused from step 13.
 - Claude.ai staging: admin prompts 1–10 pass (10/10), including the Ayesha Khan orders retry; member role/company-switch and member write-denial prompts pass (2/2).
 - ChatGPT staging (developer mode): admin flow passed — role `Admin`, currency restored to `EUR` with threshold `1,000`, 27 tools listed, schema/questions/widgets/events passed, report approved and `published` / `complete` verified. Member flow passed (3/3): role `member`, write denied, settings still `EUR` / `1,000`.
 - Admin and member sessions/refresh tokens were revoked during troubleshooting; both connectors were reconnected and the final checks above were made after that.

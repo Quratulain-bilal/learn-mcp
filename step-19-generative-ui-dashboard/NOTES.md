@@ -2,7 +2,7 @@
 
 Live MCP endpoint: `https://learn-mcp-step-19.learn-mcp-step-01.workers.dev/mcp`
 
-Built on step 18's code, with step 17's spans and traces. It deploys as **one** Worker (`learn-mcp-step-19`). The staging and production pipeline stays in step 18; a second staging here would compete for queues, since each queue has one consumer. Step 19 has its own KV namespace (`7032515584374218826b72306b8a1045`) and queues (`order-imports-step-19`, `sales-events-step-19`). The free Cloudflare account is at its D1 and Hyperdrive limits, so the deployed Worker shares step 13's auth D1 and Hyperdrive config with step 18's production Worker; isolated Neon databases exist for tests but cannot be bound yet.
+Built on step 18's code, with step 17's spans and traces. It deploys as **one** Worker (`learn-mcp-step-19`). The staging and production pipeline stays in step 18; a second staging here would compete for queues, since each queue has one consumer. Step 19 has its own KV namespace (`7032515584374218826b72306b8a1045`) and queues (`order-imports-step-19`, `sales-events-step-19`). The free Cloudflare account is at its Hyperdrive limit, so the deployed Worker shares step 18's production Hyperdrive config; auth has its own D1 (learn-mcp-step-19-auth), created after step 09's and step 10's databases were merged into step 08's to free the quota slots. Isolated Neon databases exist for tests but cannot be bound yet.
 
 ## The idea
 

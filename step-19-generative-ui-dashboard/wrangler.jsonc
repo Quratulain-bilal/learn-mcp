@@ -2,9 +2,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   // Step 19 deploys ONE environment. The staging and production pipeline lives in step 18;
   // a second staging here would fight over queues. KV and the two queues are step-19 specific.
-  // The free Cloudflare account is at its D1 and Hyperdrive limits, so auth and business data
-  // reuse step 13's D1 and Hyperdrive config. Isolated Neon databases exist for tests, but
-  // cannot be bound until those quotas are raised.
+  // The free Cloudflare account is at its Hyperdrive limit, so business data reuses step 18's
+  // Hyperdrive config; auth has its own D1 (learn-mcp-step-19-auth). Isolated Neon databases
+  // exist for tests but cannot be bound until those quotas are raised.
   "name": "learn-mcp-step-19",
   "main": "src/index.ts",
   "compatibility_date": "2026-08-22",
@@ -44,6 +44,6 @@
   // Created by the first deploy (automatic provisioning), then pinned.
   "kv_namespaces": [{ "binding": "TENANT_CACHE", "id": "7032515584374218826b72306b8a1045" }],
   "d1_databases": [
-    { "binding": "AUTH_DB", "database_name": "learn-mcp-step-13-auth", "database_id": "5243b652-7a02-4275-a566-8c4519bd0a59", "migrations_dir": "migrations" }
+    { "binding": "AUTH_DB", "database_name": "learn-mcp-step-19-auth", "database_id": "9e9c1d05-4659-4965-9873-41b96459e596", "migrations_dir": "migrations" }
   ],
 }
