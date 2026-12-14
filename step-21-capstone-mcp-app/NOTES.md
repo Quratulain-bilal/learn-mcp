@@ -99,3 +99,13 @@ $5/month plan paid in **USDT (TRC20)**:
 - D1: new database for TradeLens auth.
 - Hyperdrive: reuse existing config where possible (free limit: 10).
 - Queues, Workers, KV: free tier.
+
+## Required reading
+
+I read [Sell the work, not the software](https://agentfactory.panaversity.org/from-skills-to-income/sell-the-work-not-the-software/) and the three pages after it. The service I would sell first is **the weekly trading review, not the TradeLens subscription**: for a retail trader or a trading coach's roster of clients, I import the week's trades, journal them, check each one against the trader's own written rules, and deliver a one-page signed review every Sunday — what worked, what broke the rules, and next week's plan. I would price it **per result, at $20 per weekly review**, because that is what a mentor charges for the same hour of review and it comes out of the trader's coaching budget, not a $5 software budget. I run the software; the customer buys the finished work and the person who answers for it.
+
+## Reflection
+
+- **What I learned:** a capstone is mostly judgment — every extra had to earn its place against the client's brief, and the tenant envelope on background work mattered more than any single tool.
+- **What was hard and how I got past it:** free-plan quotas forced reuse of Hyperdrive, D1 and queue names across steps; I read the limits, recorded each compromise under Free-plan notes, and kept the cross-tenant suite green anyway.
+- **What I will learn next on my own:** how AI-native services firms price per result — I will work through the rest of *From Skills to Income* and model the numbers for the review service above.

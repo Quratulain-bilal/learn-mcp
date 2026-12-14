@@ -3,8 +3,6 @@
 	"name": "learn-mcp-step-06",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-08-04",
-	"compatibility_flags": [
-	],
 	"workers_dev": true,
 	// The free plan's D1 quota (10) and Hyperdrive quota (10) are full, so this step reuses
 	// step 05's auth database (same Better Auth schema era: this step adds no migrations) and

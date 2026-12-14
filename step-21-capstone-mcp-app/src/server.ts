@@ -47,7 +47,7 @@ export function createServer({ forTenant, authDb, cache, tenant, embedder, userS
   importQueue = traceQueue(importQueue, "trade-imports", tenant);
   const stateCodec = step20StateCodec(billing.env.BETTER_AUTH_SECRET, tenant.orgId, tenant.userId);
   const confirmation = createConfirmationGate(stateCodec);
-  const server = new McpServer({ name: "learn-mcp-trading-journal", version: "0.1.0" }, { requestState: { verify: stateCodec.verify } });
+  const server = new McpServer({ name: "learn-mcp-step-21", version: "0.1.0" }, { requestState: { verify: stateCodec.verify } });
   // FIRST, before any tool exists: every write tool gets the per-user rate limit.
   rateLimitWriteTools(
     server,

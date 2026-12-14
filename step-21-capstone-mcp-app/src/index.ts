@@ -123,9 +123,9 @@ export default {
           return authScript();
         case "/version":
           // What's deployed here: checked after every release and rollback (RELEASE.md).
-          return Response.json({ name: "learn-mcp-trading-journal", release: RELEASE, environment: env.ENVIRONMENT });
+          return Response.json({ name: "learn-mcp-step-21", release: RELEASE, environment: env.ENVIRONMENT });
         case "/":
-          return new Response(`learn-mcp-trading-journal (${env.ENVIRONMENT}) is running. Connect your MCP client to /mcp.\n`, {
+          return new Response(`learn-mcp-step-21 (${env.ENVIRONMENT}) is running. Connect your MCP client to /mcp.\n`, {
             headers: { "content-type": "text/plain; charset=utf-8" },
           });
       }

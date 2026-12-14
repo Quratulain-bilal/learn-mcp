@@ -34,6 +34,6 @@ describe("Skills over MCP (io.modelcontextprotocol/skills) — weekly-review", (
       capabilities: {},
       clientInfo: { name: "test", version: "1" },
     });
-    expect(init.result.serverInfo.name).toBe("learn-mcp-trading-journal");
+    expect(init.result.serverInfo.name).toBe("learn-mcp-step-21");
   });
 });

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { builtinModules } from "node:module";
-import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-pool-workers";
+import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig, type ViteUserConfig } from "vitest/config";
 
 // Runs the tests inside the real Workers runtime (workerd), using wrangler.jsonc.
@@ -52,8 +52,8 @@ export default defineConfig(async () => {
       hookTimeout: 60_000,
       // When a test closes a database connection, workerd cancels the socket's pending read
       // and pg-cloudflare leaves that rejection unhandled. The real runtime ignores it
-      // (checked with wrangler dev); the test runner would report it. Ignore exactly that one.
-      onUnhandledError: (error) => !String(error.message).includes("Stream was cancelled"),
+      // (checked with wrangler dev); the test runner would report it. Ignore exactly those two.
+      onUnhandledError: (error) => !/Stream was cancelled|This socket has been closed/.test(String(error.message)),
       // Test-runner quirk only: pg is CommonJS that require()s ESM-flavoured helpers
       // (pg-protocol, pg-cloudflare), which the Workers test runner can't load one file at a
       // time. Pre-bundling pg fixes that, the same way Wrangler bundles it for dev and deploy.

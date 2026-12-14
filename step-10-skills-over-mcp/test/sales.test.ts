@@ -5,7 +5,7 @@ import { brokenForTenant, clientAs, hasDatabase, tenantCtx } from "./helpers";
 const demo = clientAs(tenantCtx({ orgId: "demo" }));
 
 describe("tool definitions (no database needed)", () => {
-  it("lists every tool, with only the five write tools marked as writing", async () => {
+  it("lists every tool, with only the six write tools marked as writing", async () => {
     const { result } = await demo.rpc("tools/list", {});
     const names = result.tools.map((t: { name: string }) => t.name).sort();
     expect(names).toEqual([
@@ -15,6 +15,7 @@ describe("tool definitions (no database needed)", () => {
       "create_order",
       "describe_schema",
       "find_products",
+      "get_company_playbook",
       "get_company_settings",
       "get_order",
       "get_sales_summary",
@@ -25,9 +26,10 @@ describe("tool definitions (no database needed)", () => {
       "open_order_form",
       "remove_member",
       "search_sales_policy",
+      "update_company_playbook",
       "update_company_settings",
     ]);
-    const writers = ["add_policy_document", "create_order", "invite_member", "remove_member", "update_company_settings"];
+    const writers = ["add_policy_document", "create_order", "invite_member", "remove_member", "update_company_playbook", "update_company_settings"];
     for (const tool of result.tools) {
       expect(tool.annotations.readOnlyHint, tool.name).toBe(!writers.includes(tool.name));
     }

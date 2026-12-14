@@ -28,7 +28,7 @@ export const skills = await SkillCatalog.load(memorySkillFiles(SKILL_FILES), {
 });
 
 /** Removes the frontmatter block, leaving the instructions. */
-const body = (markdown: string) => markdown.replace(/^---\n[\s\S]*?\n---\n/, "").trim();
+const body = (markdown: string) => markdown.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, "").trim();
 
 /**
  * Serves the skills on this server, plus a FALLBACK for clients that don't support the
