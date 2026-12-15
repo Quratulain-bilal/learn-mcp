@@ -133,6 +133,7 @@ describe("hermetic webhook: server-side lookup, idempotency and ordering", () =>
     seedPlan(state, orgA);
     seedPlan(state, orgB);
     seedSession(state, session, orgA, "team");
+    await env.TENANT_CACHE.put(`billing:session:${session}`, JSON.stringify({ orgId: orgA, planId: "team" }));
     const sql = installSqlFake(billingAnswer(state));
     try {
       const response = await webhook({
@@ -151,7 +152,8 @@ describe("hermetic webhook: server-side lookup, idempotency and ordering", () =>
         },
       });
       expect(response.status).toBe(200);
-      expect(sql.queries.some((q) => q.startsWith("SELECT org_id, plan_id, status FROM billing_checkout_session("))).toBe(true);
+      // The company comes from the server-side KV binding, never from the event's metadata.
+      expect(sql.queries.some((q) => q.startsWith("UPDATE stripe_checkout_sessions"))).toBe(true);
       const tenantSet = sql.queries.findIndex((q) => q.startsWith("SELECT set_config('app.tenant_id'"));
       const planWrite = sql.queries.findIndex((q) => q.startsWith("INSERT INTO company_plans"));
       expect(tenantSet).toBeGreaterThan(-1);
@@ -170,6 +172,7 @@ describe("hermetic webhook: server-side lookup, idempotency and ordering", () =>
     const state = newBillingState();
     seedPlan(state, org);
     seedSession(state, session, org, "team");
+    await env.TENANT_CACHE.put(`billing:session:${session}`, JSON.stringify({ orgId: org, planId: "team" }));
     const sql = installSqlFake(billingAnswer(state));
     const event = {
       id: "evt_dup",
@@ -194,6 +197,7 @@ describe("hermetic webhook: server-side lookup, idempotency and ordering", () =>
     const subscription = "sub_stale";
     const state = newBillingState();
     seedPlan(state, org, { plan_id: "team", status: "active", stripe_subscription_id: subscription, last_event_created: now() });
+    await env.TENANT_CACHE.put(`billing:subscription:${subscription}`, JSON.stringify({ orgId: org }));
     const sql = installSqlFake(billingAnswer(state));
     try {
       const newer = await webhook({
@@ -226,6 +230,8 @@ describe("hermetic webhook: server-side lookup, idempotency and ordering", () =>
     seedPlan(state, expiredOrg);
     seedSession(state, session, expiredOrg, "team");
     seedPlan(state, failedOrg, { plan_id: "team", stripe_subscription_id: subscription });
+    await env.TENANT_CACHE.put(`billing:session:${session}`, JSON.stringify({ orgId: expiredOrg, planId: "team" }));
+    await env.TENANT_CACHE.put(`billing:subscription:${subscription}`, JSON.stringify({ orgId: failedOrg }));
     const sql = installSqlFake(billingAnswer(state));
     try {
       expect(

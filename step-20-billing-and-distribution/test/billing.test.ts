@@ -224,6 +224,7 @@ describe.skipIf(!hasDatabase)("plans and the webhook (needs Neon)", () => {
       `INSERT INTO stripe_checkout_sessions (session_id, org_id, plan_id, requested_by, status) VALUES ($1, $2, 'team', 'u', 'pending')`,
       [session, orgA],
     );
+    await env.TENANT_CACHE.put(`billing:session:${session}`, JSON.stringify({ orgId: orgA, planId: "team" }));
     try {
       const res = await webhook({
         id: eventId,
@@ -252,6 +253,7 @@ describe.skipIf(!hasDatabase)("plans and the webhook (needs Neon)", () => {
       await asOwner(`DELETE FROM stripe_events WHERE event_id = $1`, [eventId]);
       await asOwner(`DELETE FROM stripe_checkout_sessions WHERE session_id = $1`, [session]);
       await asOwner(`DELETE FROM company_plans WHERE org_id = ANY($1)`, [[orgA, orgB]]);
+      await env.TENANT_CACHE.delete(`billing:session:${session}`);
       await env.TENANT_CACHE.delete(tenantKey({ orgId: orgA }, "plan"));
       await env.TENANT_CACHE.delete(tenantKey({ orgId: orgB }, "plan"));
     }
@@ -266,6 +268,7 @@ describe.skipIf(!hasDatabase)("plans and the webhook (needs Neon)", () => {
       `INSERT INTO stripe_checkout_sessions (session_id, org_id, plan_id, requested_by, status) VALUES ($1, $2, 'team', 'u', 'pending')`,
       [session, org],
     );
+    await env.TENANT_CACHE.put(`billing:session:${session}`, JSON.stringify({ orgId: org, planId: "team" }));
     const event = {
       id: eventId,
       type: "checkout.session.completed",
@@ -284,6 +287,7 @@ describe.skipIf(!hasDatabase)("plans and the webhook (needs Neon)", () => {
       await asOwner(`DELETE FROM stripe_events WHERE event_id = $1`, [eventId]);
       await asOwner(`DELETE FROM stripe_checkout_sessions WHERE session_id = $1`, [session]);
       await asOwner(`DELETE FROM company_plans WHERE org_id = $1`, [org]);
+      await env.TENANT_CACHE.delete(`billing:session:${session}`);
       await env.TENANT_CACHE.delete(tenantKey({ orgId: org }, "plan"));
     }
   });
@@ -299,6 +303,7 @@ describe.skipIf(!hasDatabase)("plans and the webhook (needs Neon)", () => {
        VALUES ($1, 'team', 'active', $2, 0)`,
       [org, subscription],
     );
+    await env.TENANT_CACHE.put(`billing:subscription:${subscription}`, JSON.stringify({ orgId: org }));
     try {
       expect(
         (
@@ -326,6 +331,7 @@ describe.skipIf(!hasDatabase)("plans and the webhook (needs Neon)", () => {
     } finally {
       await asOwner(`DELETE FROM stripe_events WHERE event_id = ANY($1)`, [[newer, older]]);
       await asOwner(`DELETE FROM company_plans WHERE org_id = $1`, [org]);
+      await env.TENANT_CACHE.delete(`billing:subscription:${subscription}`);
       await env.TENANT_CACHE.delete(tenantKey({ orgId: org }, "plan"));
     }
   });

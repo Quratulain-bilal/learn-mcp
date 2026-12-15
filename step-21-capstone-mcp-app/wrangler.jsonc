@@ -33,12 +33,12 @@
   "durable_objects": { "bindings": [{ "name": "USER_STATE", "class_name": "UserState" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
   "queues": {
-    "producers": [{ "binding": "TRADE_IMPORTS", "queue": "trade-imports" }],
+    "producers": [{ "binding": "TRADE_IMPORTS", "queue": "trade-imports-step-21" }],
     "consumers": [
-      { "queue": "trade-imports", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3, "dead_letter_queue": "trade-imports-dlq" },
+      { "queue": "trade-imports-step-21", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3, "dead_letter_queue": "trade-imports-step-21-dlq" },
       // Consumes the dead-letter queue, so an import whose messages ran out of retries
       // still finishes (its rows are marked failed with a reason).
-      { "queue": "trade-imports-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 2 }
+      { "queue": "trade-imports-step-21-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 2 }
     ]
   },
   // Created by the first deploy (automatic provisioning), then pinned.
