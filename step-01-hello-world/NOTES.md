@@ -67,3 +67,9 @@ Add that URL as a **custom connector** in claude.ai / Claude Desktop, and in Cha
 2. **claude.ai / Claude Desktop:** Settings → Connectors → Add custom connector → paste URL
 3. **ChatGPT:** Settings → Connectors → Create → paste URL (developer mode)
 4. Test prompt: *"Use the greet tool to say hello to Bilal"*
+
+## Reflection
+
+- What I learned: how a remote MCP server runs on Cloudflare Workers and how a client connects to /mcp.
+- What was hard, and how I got past it: getting the local Inspector to talk to the Worker before deploying.
+- What I will learn next on my own: tool design.

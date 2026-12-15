@@ -54,3 +54,9 @@ If any step fails every retry, a final `mark failed` step records `failed` for `
 To see a retry: temporarily throw on the first attempt of `read orders page 1` (e.g. when a module-level flag isn't set), start a report, and watch the step's attempts in the dashboard.
 
 Workflows are on the Workers free plan.
+
+## Reflection
+
+- What I learned: one job with ordered steps, waits and retries as a Cloudflare Workflow.
+- What was hard, and how I got past it: tracking a run's status from a tool while it waits.
+- What I will learn next on my own: long-running work with Tasks.

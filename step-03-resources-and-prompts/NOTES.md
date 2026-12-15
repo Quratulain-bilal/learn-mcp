@@ -59,3 +59,9 @@ https://learn-mcp-step-03.learn-mcp-step-01.workers.dev/mcp
 
 - `npm test`: 3/3 passed (tools, resources/read, prompts/get)
 - Live `resources/list` aur `prompts/list` verified
+
+## Reflection
+
+- What I learned: the three MCP primitives and when each one fits.
+- What was hard, and how I got past it: choosing between a resource, a prompt and a tool for the same feature.
+- What I will learn next on my own: auth and companies.

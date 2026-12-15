@@ -53,3 +53,9 @@ Like steps 9–16: the deployed Hyperdrive configs and auth D1 from step 13, plu
 
 - Result: **54 passed | 95 skipped (149)**, 0 failed. Typecheck passes.
 - Skipped: tests that need the owner database URL (not set in this checkout's .env).
+
+## Reflection
+
+- What I learned: tests in the Workers runtime, an eval set for tool choice, and logs and traces.
+- What was hard, and how I got past it: running the suite and diagnosing failures from the trace instead of guessing.
+- What I will learn next on my own: deploying and testing across clients.

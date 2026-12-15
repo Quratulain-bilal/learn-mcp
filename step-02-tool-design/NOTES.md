@@ -46,3 +46,9 @@ Test prompts for Claude / ChatGPT:
 - "Save a note titled Shopping with milk and bread" → `create_note`
 - "Read the note I just saved" → `get_note`
 - "Delete that note" → `delete_note` (confirmation expected from destructive hint)
+
+## Reflection
+
+- What I learned: what makes a tool easy for a model to use: a clear name, description and tight schema.
+- What was hard, and how I got past it: writing descriptions for the model instead of for myself.
+- What I will learn next on my own: resources and prompts.

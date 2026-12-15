@@ -98,3 +98,9 @@ A ChatGPT run of "How are we doing this year?" returned prose and the `monthly-s
 
 - Result: **60 passed | 98 skipped (158)**, 0 failed. Typecheck passes.
 - Skipped: tests that need the owner database URL (not set in this checkout's .env).
+
+## Reflection
+
+- What I learned: screens chosen from intent instead of navigation.
+- What was hard, and how I got past it: routing a question to the right widget.
+- What I will learn next on my own: billing and distribution.

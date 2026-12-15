@@ -30,3 +30,9 @@ Defence video: https://drive.google.com/file/d/15pRaeA5TgS5Xi2Ab985APnYdBT_c8xes
 - The migration endpoint returns 404 without the token; remove or keep it protected.
 - Manual OAuth checks in claude.ai, Claude Desktop and ChatGPT are still required.
 - No SSO provider is configured; the course marks this as optional for this step.
+
+## Reflection
+
+- What I learned: how Better Auth signs users in and how companies and roles scope the work.
+- What was hard, and how I got past it: the OAuth connect flow between the client and my server.
+- What I will learn next on my own: relational database design.

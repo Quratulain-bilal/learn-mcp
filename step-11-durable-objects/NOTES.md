@@ -55,3 +55,9 @@ No migrations: step 11 shares step 8's databases and Hyperdrive configs. It has 
 1. "Start an order for laura.schmidt@example.com: two Desk Lamps." Then "Add an Ergo Chair." Then "What's in my draft?" Then "Submit it."
 2. Ask it to clear the draft 21 times in a row (or have it add products quickly): the 21st change is refused with a wait time.
 3. Dashboard: **Workers & Pages → learn-mcp-step-11 → Durable Objects → UserState** lists the objects and their storage use.
+
+## Reflection
+
+- What I learned: per-user state that survives between requests with Durable Objects.
+- What was hard, and how I got past it: naming objects from the verified company and user and enforcing rate limits.
+- What I will learn next on my own: background work with Queues.

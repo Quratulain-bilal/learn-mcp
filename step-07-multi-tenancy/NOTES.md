@@ -71,3 +71,9 @@ Live MCP endpoint: `https://learn-mcp-step-07.learn-mcp-step-01.workers.dev/mcp`
 ## Pending live work
 
 - Test both connector users in ChatGPT developer mode with the prompts from the step README.
+
+## Reflection
+
+- What I learned: tenant context resolved once per request and shared vs dedicated databases.
+- What was hard, and how I got past it: writing cross-tenant tests that actually try to leak.
+- What I will learn next on my own: search by meaning with pgvector.

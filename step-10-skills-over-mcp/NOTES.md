@@ -70,3 +70,9 @@ As in step 9: no migrations, so step 10 shares step 8's databases and Hyperdrive
 - In a client that supports skills: "Do our monthly sales review for November 2025." To confirm the skill was used, the client shows it as loaded (ChatGPT lists imported skills). The answer follows the template: a revenue line with the change, "What drove it", "Recommendations".
 - In Claude: pick the **Monthly sales review** prompt (the "+" / slash menu on the connector), and enter `2025-11`.
 - "How did we do in October?" should trigger the skill by its description, in clients that load skills.
+
+## Reflection
+
+- What I learned: serving shared and per-company skills and their prompt fallback.
+- What was hard, and how I got past it: stripping skill frontmatter and keeping per-company results private.
+- What I will learn next on my own: durable per-user state.

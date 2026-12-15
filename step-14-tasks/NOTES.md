@@ -56,3 +56,9 @@ A Cloudflare queue has exactly one consumer Worker, and step 12 owns `order-impo
 - **MCP Inspector:** connect to `/mcp`, call `generate_sales_report` with the Tasks client capability in `_meta`, then send `tasks/get` until `completed`. Start another and send `tasks/cancel`; `tasks/get` says `cancelled`, and the Workflow run shows **Terminated** in the dashboard.
 - **Claude** (no Tasks yet): "Build our 2025 sales report." The progress widget appears and fills in. Then "approve it" as an admin.
 - **ChatGPT:** the same prompts; the text answers work even where the widget doesn't render.
+
+## Reflection
+
+- What I learned: exposing a Workflow as an MCP Task and checking it later.
+- What was hard, and how I got past it: keeping the task status small and useful for the model.
+- What I will learn next on my own: telling the client when something happens with Events.

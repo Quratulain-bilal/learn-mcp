@@ -100,3 +100,9 @@ The live Neon connection string is intentionally not committed. The automated te
 - The demo sign-in email for this live check is `learner-step05@example.com`; the password was shared separately and is intentionally not stored in this file.
 
 Two Cloudflare CLI details mattered in this fork: `wrangler secret put --env-file .dev.vars` uploaded empty values, so secrets were set by piping the values from `.dev.vars` instead. When `BETTER_AUTH_SECRET` changed after JWKS rows had already been created, the token endpoint returned 500 until the `jwks` table was cleared and Better Auth generated fresh keys.
+
+## Reflection
+
+- What I learned: designing tables through 1NF to 3NF and reading the SQL an agent writes.
+- What was hard, and how I got past it: seeing why a column belonged in a different table.
+- What I will learn next on my own: production data tools on Neon.

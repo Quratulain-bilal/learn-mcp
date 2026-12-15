@@ -31,3 +31,9 @@ No migrations. Like steps 9–15, step 16 shares step 8's databases. Its queues 
 - Targeted tests pass: `test/security.test.ts` 22/22, `test/sales-report.test.ts` 5/5, `test/user-state.test.ts` + `test/skills.test.ts` 12/12, the changed tenancy context test, and `test/matrix.test.ts` 18/18. The full suite is too slow and memory-heavy in this local Cloudflare test pool, so the changed areas were run separately.
 - `BETTER_AUTH_SECRET` and `CONFIRMATION_SECRET` were uploaded with `wrangler secret put` from the ignored `.dev.vars`; no secret appears in git.
 - Deployed Worker: `learn-mcp-step-16` at `https://learn-mcp-step-16.learn-mcp-step-01.workers.dev/mcp`, version `7e6e5a7b-91d9-4301-b0d1-291f69567b2c` after the no-elicitation fallback fix. An unauthenticated `tools/list` call returns 401 with an OAuth resource-metadata challenge as expected.
+
+## Reflection
+
+- What I learned: a threat model, audience-checked tokens, least privilege, sealed confirmations and audit.
+- What was hard, and how I got past it: proving a refusal for real: the admin account could change settings, so I had to test as a member.
+- What I will learn next on my own: testing, evals and observability.

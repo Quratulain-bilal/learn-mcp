@@ -71,3 +71,9 @@ The original Hyperdrive config (`4972edc115d84a89ad427943c0356fed`) and the `lea
 - **Neon** is reached through the `NEON_DATABASE_URL` secret (the least-privilege `learn_mcp_connector` role on the same `step-06` branch) using the code's built-in fallback `HYPERDRIVE?.connectionString ?? NEON_DATABASE_URL`. `/healthz` now reports `database: direct`.
 
 Verified after redeployment: `GET /mcp` returns 401 (auth required), `/api/auth/ok` returns 200, `/.well-known/oauth-protected-resource` returns 200 (same as steps 05 and 07), and both the owner and connector connection strings still reach the branch's six public tables.
+
+## Reflection
+
+- What I learned: Hyperdrive, paginated and transactional tools, and row-level security.
+- What was hard, and how I got past it: setting the tenant per transaction so RLS really applies.
+- What I will learn next on my own: multi-tenancy.

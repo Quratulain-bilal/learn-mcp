@@ -53,3 +53,9 @@ Defence video: https://drive.google.com/file/d/1f_TSYt0nTK-XtO_EoRQc8L5lHHueduuQ
 
 - `npm run typecheck` passes; `npm test` passes 25 tests; `npm run eval:retrieval` passes 12 questions with the real model.
 - Commit `a140d2b` and tag `step-08-done` were pushed before the enterprise live setup; the enterprise config changes still need a follow-up commit and tag move.
+
+## Reflection
+
+- What I learned: embeddings on Workers AI, pgvector search, and citing or abstaining.
+- What was hard, and how I got past it: choosing the abstain threshold and measuring retrieval with a question set.
+- What I will learn next on my own: generative UI widgets.

@@ -54,3 +54,9 @@ The Worker is deployed and `GET /mcp` returns `401` as expected, so unauthentica
 - **Remote billing migrations**: `db/migrations/0013_billing.sql` and `db/migrations/0014_billing_sessions.sql` are applied to both Neon databases.
 - **Stripe webhook verification in test mode**: **pending**. A real test-mode upgrade, limit hit and resulting plan change still need to be exercised end to end in both clients.
 - **Submission checklist**: **pending** until screenshots are saved and the remaining items are completed in GitHub Desktop by hand.
+
+## Reflection
+
+- What I learned: Stripe plans, per-company usage limits, and a webhook that has no tenant.
+- What was hard, and how I got past it: resolving the company for a webhook safely, without a SECURITY DEFINER shortcut.
+- What I will learn next on my own: the capstone.

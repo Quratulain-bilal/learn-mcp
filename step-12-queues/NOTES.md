@@ -74,3 +74,9 @@ Paste `samples/orders-import.csv` and ask: "Import these orders." Then "How's th
 | 8 | quantity is 0 |
 
 To see the queues: **Workers & Pages → Queues → order-imports** (messages, backlog, consumer) and **order-imports-dlq** (anything that failed every retry).
+
+## Reflection
+
+- What I learned: producers, consumers, batches, at-least-once delivery, retries and a dead-letter queue.
+- What was hard, and how I got past it: making the consumer idempotent so a retried batch never duplicates an order.
+- What I will learn next on my own: durable jobs with Workflows.

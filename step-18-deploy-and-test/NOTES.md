@@ -76,3 +76,9 @@ With an `env` block, `wrangler types` drops the typed Durable Object and exports
 
 - Result: **148 passed | 1 failed (149)**. Typecheck passes.
 - The 1 failure is `test/matrix.test.ts` 'no SECURITY DEFINER function in our schemas is callable by the Worker's role': the connected Neon branch contains step-20's billing functions (`billing_checkout_session`, `billing_subscription_plan`). Unrelated to the confirmation gate; the branch is shared with later-step work.
+
+## Reflection
+
+- What I learned: staging and production environments, CI/CD and a release check with rollback.
+- What was hard, and how I got past it: keeping each environment's resources and data separate.
+- What I will learn next on my own: the generative UI dashboard.

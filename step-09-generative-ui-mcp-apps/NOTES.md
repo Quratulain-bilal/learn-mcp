@@ -76,3 +76,9 @@ Claude Desktop caches UI resources: after a widget change, bump `VERSION` in `sr
 
 - Result: **54 passed (54)**, 0 failed. Typecheck passes.
 - Includes the widget bundle check and the tools that drive the three widgets.
+
+## Reflection
+
+- What I learned: how MCP Apps widgets are built and served as ui:// resources.
+- What was hard, and how I got past it: bundling React widgets and keeping payloads small.
+- What I will learn next on my own: skills over MCP.

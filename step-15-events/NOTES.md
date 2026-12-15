@@ -76,3 +76,9 @@ The [client support matrix](https://modelcontextprotocol.io/extensions/client-ma
 - Verified in Claude: creating an order for `fatima.zahra@example.com` produced `order.created:WEB-F2B10B5C` and `sales.threshold_reached:2026-11`, both visible through `list_recent_events`.
 - Verified in MCP Inspector: `initialize` advertises `io.modelcontextprotocol/events`; `events/list` describes both event types with `delivery: ["poll"]`; `events/poll` returns the same two event IDs.
 - Verified with tests: `test/events.test.ts` 5/5 and `test/isolation.test.ts` 3/3.
+
+## Reflection
+
+- What I learned: the Events extension and poll delivery for order events.
+- What was hard, and how I got past it: carrying the tenant envelope through the queue and re-checking it in the consumer.
+- What I will learn next on my own: security hardening.
