@@ -169,19 +169,19 @@ export function billingAnswer(state: BillingState) {
       state.events.set(eventId, Number(created));
       return [{ "1": 1 }];
     }
-    if (sql.startsWith("SELECT last_event_created FROM company_plans")) {
+    if (sql.startsWith("SELECT plan_id, last_event_created FROM company_plans") || sql.startsWith("SELECT last_event_created FROM company_plans")) {
       const row = state.plans.get(String(params[0]));
-      return row ? [{ last_event_created: row.last_event_created }] : [];
+      return row ? [{ plan_id: row.plan_id, last_event_created: row.last_event_created }] : [];
     }
     if (sql.startsWith("UPDATE stripe_checkout_sessions")) {
       const [id, status, customer, subscription, orgId] = params as (string | null)[];
       const row = state.sessions.get(String(id));
-      if (row && row.org_id === orgId) {
-        row.status = status as SessionRow["status"];
-        if (customer) row.stripe_customer_id = customer;
-        if (subscription) row.stripe_subscription_id = subscription;
-      }
-      return [];
+      // Mirrors the real "WHERE ... AND status = 'pending' RETURNING 1".
+      if (!row || row.org_id !== orgId || row.status !== "pending") return [];
+      row.status = status as SessionRow["status"];
+      if (customer) row.stripe_customer_id = customer;
+      if (subscription) row.stripe_subscription_id = subscription;
+      return [{ pending: 1 }];
     }
     if (sql.startsWith("INSERT INTO company_plans")) {
       const [orgId, planId, status, customer, subscription, created] = params as (string | number | null)[];

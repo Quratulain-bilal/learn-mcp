@@ -28,6 +28,12 @@ const DEFAULT_PLANS: Omit<Plan, "status">[] = [
   { plan_id: "business", name: "Business", price_usd_cents: 19900, monthly_tool_calls: 15000, monthly_ai_calls: 2500 },
 ];
 const PLAN_TTL = 60;
+// Stripe callbacks arrive without a tenant. These system-level KV keys map a Stripe id to
+// its company: only this server writes them, and the Stripe ids are unguessable. (They
+// are lookups, not company data, so they can't start with org:<orgId>:.)
+const checkoutKey = (sessionId: string) => `billing:session:${sessionId}`;
+const subscriptionKey = (subscriptionId: string) => `billing:subscription:${subscriptionId}`;
+const BILLING_TTL = 60 * 60 * 24 * 30;
 const ALWAYS_ALLOWED = new Set(["get_my_plan", "list_my_companies"]);
 
 export const currentMonth = (now = new Date()) => now.toISOString().slice(0, 7);
@@ -185,6 +191,10 @@ async function createStripeCheckout(
     console.error("checkout session binding failed", safeDbErrorForLog(error));
     return { ok: false, status: 503, message: "The checkout could not be bound to your company. Nothing was charged; try again." };
   }
+  // Remember the binding for the webhook, which arrives later without a tenant.
+  await env.TENANT_CACHE.put(checkoutKey(session.id), JSON.stringify({ orgId: tenant.orgId, planId: plan }), {
+    expirationTtl: BILLING_TTL,
+  });
   return { ok: true, sessionId: session.id, url: session.url };
 }
 
@@ -227,6 +237,9 @@ interface BillingChange {
   sessionStatus?: "completed" | "expired";
   customerId?: string;
   subscriptionId?: string;
+  /** A subscription event: the plan is read from company_plans inside the tenant transaction. */
+  subscriptionEvent?: string;
+  stripeStatus?: unknown;
 }
 
 function stripeId(value: unknown, prefix: string): string | undefined {
@@ -239,23 +252,23 @@ function subscriptionChange(plan: PlanId, status: unknown): { plan: PlanId; stat
   return { plan: "free", status: "canceled" };
 }
 
-async function resolveChange(db: { query: <T extends object>(text: string, params?: unknown[]) => Promise<T[]> }, event: StripeEvent): Promise<BillingChange | null> {
+async function resolveChange(kv: KVNamespace, event: StripeEvent): Promise<BillingChange | null> {
   const obj = event.data.object;
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.expired") {
     const sessionId = stripeId(obj.id, "cs_");
     if (!sessionId) return null;
-    const [row] = await db.query<{ org_id: string; plan_id: string; status: string }>(
-      `SELECT org_id, plan_id, status FROM billing_checkout_session($1)`,
-      [sessionId],
-    );
-    if (!row || row.status !== "pending") return null;
+    // The company comes from the binding this server wrote, never from the event's
+    // client_reference_id or metadata (which a client could have touched).
+    const bound = (await kv.get(checkoutKey(sessionId), "json")) as { orgId?: unknown; planId?: unknown } | null;
+    if (!bound || typeof bound.orgId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(bound.orgId)) return null;
+    if (bound.planId !== "team" && bound.planId !== "business") return null;
     if (event.type === "checkout.session.expired") {
-      return { orgId: row.org_id, plan: row.plan_id as PlanId, status: "canceled", sessionId, sessionStatus: "expired" };
+      return { orgId: bound.orgId, plan: bound.planId, status: "canceled", sessionId, sessionStatus: "expired" };
     }
     if (obj.payment_status !== "paid" && obj.payment_status !== "no_payment_required") return null;
     return {
-      orgId: row.org_id,
-      plan: row.plan_id as PlanId,
+      orgId: bound.orgId,
+      plan: bound.planId,
       status: "active",
       sessionId,
       sessionStatus: "completed",
@@ -265,22 +278,10 @@ async function resolveChange(db: { query: <T extends object>(text: string, param
   }
   const subscriptionId = stripeId(obj.subscription, "sub_") ?? (event.type.startsWith("customer.subscription.") ? stripeId(obj.id, "sub_") : undefined);
   if (!subscriptionId) return null;
-  const [row] = await db.query<{ org_id: string; plan_id: string; status: string }>(
-    `SELECT org_id, plan_id, status FROM billing_subscription_plan($1)`,
-    [subscriptionId],
-  );
-  if (!row) return null;
-  if (event.type === "customer.subscription.deleted") {
-    return { orgId: row.org_id, plan: "free", status: "canceled", subscriptionId };
-  }
-  if (event.type === "invoice.payment.failed") {
-    return { orgId: row.org_id, plan: row.plan_id as PlanId, status: "past_due", subscriptionId };
-  }
-  if (event.type === "customer.subscription.updated") {
-    const next = subscriptionChange(row.plan_id as PlanId, obj.status);
-    return { orgId: row.org_id, ...next, subscriptionId };
-  }
-  return null;
+  const bound = (await kv.get(subscriptionKey(subscriptionId), "json")) as { orgId?: unknown } | null;
+  if (!bound || typeof bound.orgId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(bound.orgId)) return null;
+  // The plan this subscription is on is read from company_plans, under the tenant's RLS.
+  return { orgId: bound.orgId, plan: "free", status: "active", subscriptionId, subscriptionEvent: event.type, stripeStatus: obj.status };
 }
 
 export async function handleStripeWebhook(request: Request, env: Env): Promise<Response> {
@@ -303,8 +304,9 @@ export async function handleStripeWebhook(request: Request, env: Env): Promise<R
   const eventCreated = Math.floor(event.created!);
 
   try {
+    let subscriptionId: string | undefined;
     const outcome = await withSystemDb(env.HYPERDRIVE.connectionString, async (db) => {
-      const change = await resolveChange(db, event);
+      const change = await resolveChange(env.TENANT_CACHE, event);
       const fresh = await db.query(`INSERT INTO stripe_events (event_id, type, event_created) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING 1`, [
         event.id,
         event.type,
@@ -313,27 +315,50 @@ export async function handleStripeWebhook(request: Request, env: Env): Promise<R
       if (fresh.length === 0) return { applied: false, reason: "duplicate", orgId: "" };
       if (!change) return { applied: false, reason: "ignored", orgId: "" };
       if (!/^[A-Za-z0-9_-]{1,64}$/.test(change.orgId)) return { applied: false, reason: "ignored", orgId: "" };
+      subscriptionId = change.subscriptionId;
 
       await db.query(`SELECT set_config('app.tenant_id', $1, true)`, [change.orgId]);
       await db.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [change.orgId]);
-      const [before] = await db.query<{ last_event_created: number }>(
-        `SELECT last_event_created FROM company_plans WHERE org_id = $1 FOR UPDATE`,
+      const [before] = await db.query<{ plan_id: string; last_event_created: number }>(
+        `SELECT plan_id, last_event_created FROM company_plans WHERE org_id = $1 FOR UPDATE`,
         [change.orgId],
       );
       if (before && eventCreated < Number(before.last_event_created)) {
         return { applied: false, reason: "stale", orgId: change.orgId };
       }
 
+      let plan = change.plan;
+      let status = change.status;
+      if (change.subscriptionEvent) {
+        const current = (before?.plan_id ?? "free") as PlanId;
+        if (change.subscriptionEvent === "customer.subscription.deleted") {
+          plan = "free";
+          status = "canceled";
+        } else if (change.subscriptionEvent === "invoice.payment.failed") {
+          plan = current;
+          status = "past_due";
+        } else if (change.subscriptionEvent === "customer.subscription.updated") {
+          const next = subscriptionChange(current, change.stripeStatus);
+          plan = next.plan;
+          status = next.status;
+        } else {
+          return { applied: false, reason: "ignored", orgId: change.orgId };
+        }
+      }
+
       if (change.sessionId) {
-        await db.query(
+        const updated = await db.query(
           `UPDATE stripe_checkout_sessions
               SET status = $2,
                   completed_at = CASE WHEN $2 = 'completed' THEN now() ELSE completed_at END,
                   stripe_customer_id = coalesce($3, stripe_customer_id),
                   stripe_subscription_id = coalesce($4, stripe_subscription_id)
-            WHERE session_id = $1 AND org_id = $5`,
+            WHERE session_id = $1 AND org_id = $5 AND status = 'pending'
+            RETURNING 1`,
           [change.sessionId, change.sessionStatus, change.customerId ?? null, change.subscriptionId ?? null, change.orgId],
         );
+        // Already handled (or another company's): the plan must not change again.
+        if (updated.length === 0) return { applied: false, reason: "ignored", orgId: change.orgId };
       }
       await db.query(
         `INSERT INTO company_plans (org_id, plan_id, status, stripe_customer_id, stripe_subscription_id, last_event_created)
@@ -345,11 +370,15 @@ export async function handleStripeWebhook(request: Request, env: Env): Promise<R
            stripe_subscription_id = coalesce(EXCLUDED.stripe_subscription_id, company_plans.stripe_subscription_id),
            last_event_created = GREATEST(company_plans.last_event_created, EXCLUDED.last_event_created),
            updated_at = now()`,
-        [change.orgId, change.plan, change.status, change.customerId ?? null, change.subscriptionId ?? null, eventCreated],
+        [change.orgId, plan, status, change.customerId ?? null, change.subscriptionId ?? null, eventCreated],
       );
       return { applied: true, reason: "applied", orgId: change.orgId };
     });
     if (outcome.applied) await env.TENANT_CACHE.delete(tenantKey({ orgId: outcome.orgId }, "plan"));
+    // Subscription events arrive without the checkout, so remember the mapping for them.
+    if (outcome.applied && subscriptionId) {
+      await env.TENANT_CACHE.put(subscriptionKey(subscriptionId), JSON.stringify({ orgId: outcome.orgId }), { expirationTtl: BILLING_TTL });
+    }
     console.log("stripe event", { type: event.type, applied: outcome.applied, reason: outcome.reason });
     return new Response("ok", { status: 200 });
   } catch (error) {
