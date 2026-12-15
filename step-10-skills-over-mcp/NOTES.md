@@ -2,6 +2,8 @@
 
 Live MCP endpoint: `https://learn-mcp-step-10.learn-mcp-step-01.workers.dev/mcp`
 
+Defence video: https://drive.google.com/file/d/1rdThBT3KZq_Yq9pe9JuRALJGv4KEtCZD/view?usp=sharing
+
 ## What I built
 
 A **`monthly-sales-review`** skill, served by the server through the Skills over MCP extension (`io.modelcontextprotocol/skills`, SEP-2640):

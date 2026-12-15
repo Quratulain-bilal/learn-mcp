@@ -1,5 +1,7 @@
 # Step 15 notes: Events
 
+Defence video: https://drive.google.com/file/d/1beHDKX0Lvf3Pd00SgAxWZMPfAg4h8v7I/view?usp=sharing
+
 ## What I built
 
 Two events, served through the **Events extension** (`io.modelcontextprotocol/events`, SEP-3415) with **poll** delivery (`src/events.ts`):
