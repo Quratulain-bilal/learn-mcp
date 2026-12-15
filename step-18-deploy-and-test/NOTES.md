@@ -2,6 +2,8 @@
 
 Built on **step 17**; the observability spans, eval set and free eval shape test were carried forward, then the deploy/test layer was added on top.
 
+Defence video: https://drive.google.com/file/d/11zqIXpCxuri7MYno3wmrJi7AuyYKryT-/view?usp=sharing
+
 ## Environments
 
 | | dev | staging | production |

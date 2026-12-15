@@ -1,6 +1,7 @@
 # Step 21 notes: TradeLens — AI Trading Journal
 
 **Live server:** `https://learn-mcp-trading-journal.learn-mcp-step-01.workers.dev/mcp`
+**Defence video:** https://drive.google.com/file/d/17Ca7Z_GVIsZHpnnrHndlYN9p7MTn03kU/view?usp=sharing
 **Version:** deployed 2026-12-06, release `b21709e3` · **Screenshots:** `claude.png` (Claude.ai pass) · `chatgpt.png` (ChatGPT pass)
 
 **TradeLens** is an AI-native trading journal for retail traders. The trader logs trades (or imports them from their broker CSV), and asks Claude or ChatGPT questions — the right screen appears in the chat:
