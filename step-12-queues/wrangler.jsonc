@@ -35,24 +35,30 @@
   // the kind the free plan supports.
   "durable_objects": { "bindings": [{ "name": "USER_STATE", "class_name": "UserState" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState"] }],
-  // Background bulk imports. The tool PRODUCES messages on order-imports; this same Worker
-  // CONSUMES them (see queue() in src/index.ts):
+  // Background bulk imports. The tool PRODUCES messages on the import queue; this same
+  // Worker CONSUMES them, and consumes the dead-letter queue too (see queue() in src/index.ts):
   //   max_batch_size 10      up to 10 messages (500 CSV rows) per consumer call
   //   max_batch_timeout 5    or whatever has arrived after 5 seconds
   //   max_retries 3          a failing message is tried 4 times in all...
-  //   dead_letter_queue      ...then parked on order-imports-dlq to be looked at, not lost
-  // Create both queues once: npx wrangler queues create order-imports
-  //                          npx wrangler queues create order-imports-dlq
+  //   dead_letter_queue      ...then parked on the -dlq queue to be looked at, not lost
+  // The step number in the names keeps later steps (which copy this file) from taking
+  // this step's messages: a queue has one consumer.
+  // Create both queues once:
+  //   npx wrangler queues create learn-mcp-step-12-order-imports
+  //   npx wrangler queues create learn-mcp-step-12-order-imports-dlq
   "queues": {
-    "producers": [{ "binding": "ORDER_IMPORTS", "queue": "order-imports" }],
+    "producers": [{ "binding": "ORDER_IMPORTS", "queue": "learn-mcp-step-12-order-imports" }],
     "consumers": [
       {
-        "queue": "order-imports",
+        "queue": "learn-mcp-step-12-order-imports",
         "max_batch_size": 10,
         "max_batch_timeout": 5,
         "max_retries": 3,
-        "dead_letter_queue": "order-imports-dlq"
-      }
+        "dead_letter_queue": "learn-mcp-step-12-order-imports-dlq"
+      },
+      // Consumes the dead-letter queue, so an import whose messages ran out of retries
+      // still finishes (its rows are marked failed with a reason).
+      { "queue": "learn-mcp-step-12-order-imports-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 2 }
     ]
   },
   // Per-company caches (settings, placement), always under org:<orgId>:... keys.
