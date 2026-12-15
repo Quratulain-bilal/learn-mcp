@@ -11,7 +11,7 @@ import { type TenantContext, resolveTenant } from "./tenant";
 import { createTenantRouter } from "./tenant-router";
 import { companyStateFor, userStateFor } from "./user-state";
 import { billingCancelledPage, billingDonePage, handleCheckout, handleStripeWebhook } from "./billing";
-import { type ImportMessage, consumeImports } from "./imports";
+import { type ImportMessage, consumeDeadLetters, consumeImports } from "./imports";
 
 // Durable Object classes must be exported from the Worker's main module.
 export { UserState } from "./user-state";
@@ -136,7 +136,12 @@ export default {
 
   // Background work: one Worker consumes the trade-imports queue.
   //   trade-imports-*  batches of CSV rows from bulk_import_trades (see imports.ts)
+  //   trade-imports-dlq  messages that ran out of retries: their rows are marked failed
   async queue(batch, env): Promise<void> {
+    if (batch.queue.endsWith("-dlq")) {
+      await consumeDeadLetters(batch as MessageBatch<ImportMessage>, env);
+      return;
+    }
     await consumeImports(batch as MessageBatch<ImportMessage>, env);
   },
 } satisfies ExportedHandler<Env, ImportMessage>;

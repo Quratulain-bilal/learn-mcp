@@ -35,7 +35,10 @@
   "queues": {
     "producers": [{ "binding": "TRADE_IMPORTS", "queue": "trade-imports" }],
     "consumers": [
-      { "queue": "trade-imports", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3, "dead_letter_queue": "trade-imports-dlq" }
+      { "queue": "trade-imports", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3, "dead_letter_queue": "trade-imports-dlq" },
+      // Consumes the dead-letter queue, so an import whose messages ran out of retries
+      // still finishes (its rows are marked failed with a reason).
+      { "queue": "trade-imports-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 2 }
     ]
   },
   // Created by the first deploy (automatic provisioning), then pinned.
