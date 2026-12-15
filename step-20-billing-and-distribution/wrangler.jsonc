@@ -44,8 +44,11 @@
       { "binding": "SALES_EVENTS", "queue": "sales-events-step-20" }
     ],
     "consumers": [
-      { "queue": "order-imports-step-20", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3, "dead_letter_queue": "order-imports-dlq" },
-      { "queue": "sales-events-step-20", "max_batch_size": 25, "max_batch_timeout": 2, "max_retries": 5, "dead_letter_queue": "sales-events-dlq" }
+      { "queue": "order-imports-step-20", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 3, "dead_letter_queue": "order-imports-step-20-dlq" },
+      { "queue": "sales-events-step-20", "max_batch_size": 25, "max_batch_timeout": 2, "max_retries": 5, "dead_letter_queue": "sales-events-dlq" },
+    
+      // Consumes the dead-letter queue, so an import whose messages ran out of retries still finishes.
+      { "queue": "order-imports-step-20-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 2 }
     ]
   },
   "workflows": [{ "name": "learn-mcp-step-20-sales-report", "binding": "SALES_REPORT", "class_name": "SalesReportWorkflow" }],

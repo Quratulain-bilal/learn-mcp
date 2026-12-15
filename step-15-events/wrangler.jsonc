@@ -40,11 +40,11 @@
   //   max_batch_size 10      up to 10 messages (500 CSV rows) per consumer call
   //   max_batch_timeout 5    or whatever has arrived after 5 seconds
   //   max_retries 3          a failing message is tried 4 times in all...
-  //   dead_letter_queue      ...then parked on order-imports-dlq to be looked at, not lost
+  //   dead_letter_queue      ...then parked on order-imports-step-15-dlq to be looked at, not lost
   // A queue has exactly ONE consumer Worker, and step 12 owns order-imports, so this step
   // has its own queue. The dead-letter queue (no consumer) is shared by all steps.
   // Create once: npx wrangler queues create order-imports-step-15
-  //              npx wrangler queues create order-imports-dlq
+  //              npx wrangler queues create order-imports-step-15-dlq
   "queues": {
     "producers": [
       { "binding": "ORDER_IMPORTS", "queue": "order-imports-step-15" },
@@ -57,7 +57,7 @@
         "max_batch_size": 10,
         "max_batch_timeout": 5,
         "max_retries": 3,
-        "dead_letter_queue": "order-imports-dlq"
+        "dead_letter_queue": "order-imports-step-15-dlq"
       },
       {
         "queue": "sales-events-step-15",
@@ -65,7 +65,10 @@
         "max_batch_timeout": 2,
         "max_retries": 5,
         "dead_letter_queue": "sales-events-dlq"
-      }
+      },
+    
+      // Consumes the dead-letter queue, so an import whose messages ran out of retries still finishes.
+      { "queue": "order-imports-step-15-dlq", "max_batch_size": 10, "max_batch_timeout": 5, "max_retries": 2 }
     ]
   },
   // Durable jobs: one SalesReportWorkflow run per report (see src/sales-report.ts).

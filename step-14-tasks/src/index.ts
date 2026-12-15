@@ -9,7 +9,7 @@ import { createServer } from "./server";
 import { type TenantContext, resolveTenant } from "./tenant";
 import { createTenantRouter } from "./tenant-router";
 import { userStateFor } from "./user-state";
-import { type ImportMessage, consumeImports } from "./imports";
+import { type ImportMessage, consumeDeadLetters, consumeImports } from "./imports";
 
 // Durable Object classes must be exported from the Worker's main module.
 export { UserState } from "./user-state";
@@ -121,6 +121,10 @@ export default {
 
   // Background work: batches of CSV rows from bulk_import_orders (see imports.ts).
   async queue(batch, env): Promise<void> {
+    if (batch.queue.startsWith("order-imports-step-14") && batch.queue.endsWith("-dlq")) {
+      await consumeDeadLetters(batch as MessageBatch<ImportMessage>, env);
+      return;
+    }
     await consumeImports(batch as MessageBatch<ImportMessage>, env);
   },
 } satisfies ExportedHandler<Env, ImportMessage>;

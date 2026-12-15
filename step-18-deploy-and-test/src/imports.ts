@@ -305,3 +305,38 @@ export async function consumeImports(batch: MessageBatch<ImportMessage>, env: En
     }
   }
 }
+
+/**
+ * The Worker's queue handler for this step's dead-letter queue. A message lands here
+ * after its retries ran out, so its rows will never be written: mark each one failed
+ * with a reason, so get_import_status can finish instead of waiting forever.
+ *
+ * No role check here on purpose: this only records a failure for rows the import
+ * already owns (row-level security keeps it to that company), and finishing the
+ * import's bookkeeping is right even if the user was removed since.
+ */
+export async function consumeDeadLetters(batch: MessageBatch<ImportMessage>, env: Env): Promise<void> {
+  const router = createTenantRouter(env);
+  for (const message of batch.messages) {
+    const { envelope: who, importId, rows } = message.body;
+    try {
+      const placement = await lookupPlacement(env, who.orgId);
+      await router({ orgId: who.orgId, ...placement }, async (db) => {
+        for (const r of rows) {
+          // INSERT only, never UPDATE (least privilege, as in handleRow); a row handled
+          // by an earlier delivery keeps its real result.
+          await db.query(
+            `INSERT INTO import_rows (org_id, import_id, row_no, status, error)
+             VALUES ($1, $2, $3, 'failed', $4)
+             ON CONFLICT (org_id, import_id, row_no) DO NOTHING`,
+            [who.orgId, importId, r.row, "This row ran out of retries. Check the row and import it again."],
+          );
+        }
+      });
+      message.ack();
+    } catch (error) {
+      console.error("dead-letter batch failed, will retry", { org: who.orgId, requestId: who.requestId, ...safeDbErrorForLog(error) });
+      message.retry();
+    }
+  }
+}

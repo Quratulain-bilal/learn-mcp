@@ -10,7 +10,7 @@ import { RELEASE } from "./version";
 import { type TenantContext, resolveTenant } from "./tenant";
 import { createTenantRouter } from "./tenant-router";
 import { userStateFor } from "./user-state";
-import { type ImportMessage, consumeImports } from "./imports";
+import { type ImportMessage, consumeDeadLetters, consumeImports } from "./imports";
 import { type OrderCreatedMessage, consumeEvents } from "./events";
 
 // Durable Object classes must be exported from the Worker's main module.
@@ -131,6 +131,7 @@ export default {
   //   order-imports-*  batches of CSV rows from bulk_import_orders (see imports.ts)
   async queue(batch, env): Promise<void> {
     if (batch.queue.startsWith("sales-events")) await consumeEvents(batch as MessageBatch<OrderCreatedMessage>, env);
+    else if (batch.queue.startsWith("order-imports-step-18") && batch.queue.endsWith("-dlq")) await consumeDeadLetters(batch as MessageBatch<ImportMessage>, env);
     else await consumeImports(batch as MessageBatch<ImportMessage>, env);
   },
 } satisfies ExportedHandler<Env, ImportMessage | OrderCreatedMessage>;
